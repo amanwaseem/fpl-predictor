@@ -37,15 +37,15 @@ curl -s https://fpl-predictor-aman.fly.dev/v1/scorecard
 ### The record so far
 
 2026/27, pooled over every player in every scored gameweek, from
-[`scores/cumulative.json`](scores/cumulative.json) (actuals from snapshot `20261110T235748Z`,
+[`scores/cumulative.json`](scores/cumulative.json) (actuals from snapshot `20261130T210635Z`,
 taken once the latest of them settled). Lower MAE is better; `form` is FPL's own form figure,
 the naive prediction a model has to beat.
 
 | Model | Role | Scored | Missed | MAE | `form` MAE | XI points | `form` XI points |
 |---|---|---|---|---|---|---|---|
-| `baseline-v1` | baseline | GW4, GW6, GW8, GW9, GW10 | GW5, GW7 | 1.056 | 1.223 | 283 | 226 |
-| `form-fixture-v1` | main | GW6, GW8, GW9, GW10 | GW7 | 1.029 | 1.209 | 191 | 194 |
-| `gbm-v1` | challenger | GW9, GW10 | | 0.978 | 1.116 | 119 | 126 |
+| `baseline-v1` | baseline | GW4, GW6, GW8, GW9, GW10, GW11, GW12 | GW5, GW7 | 1.065 | 1.217 | 362 | 330 |
+| `form-fixture-v1` | main | GW6, GW8, GW9, GW10, GW11, GW12 | GW7 | 1.042 | 1.207 | 292 | 298 |
+| `gbm-v1` | challenger | GW9, GW10, GW11, GW12 | | 1.029 | 1.160 | 209 | 230 |
 
 "XI points" is what each model's best predicted starting eleven actually scored, summed over
 its gameweeks. A missed gameweek had no entry before the deadline, and stays missed. Each row is
@@ -71,6 +71,12 @@ points of each one's best predicted XI. From `scores/gw*_*.json`, harness-v1.
 | GW10 | `baseline-v1` | 1.037 | 0.772 | 1.158 | 66 | 64 |
 | GW10 | `form-fixture-v1` | 1.029 | 0.777 | 1.158 | 57 | 64 |
 | GW10 | `gbm-v1` | 1.006 | 0.778 | 1.158 | 50 | 64 |
+| GW11 | `baseline-v1` | 1.134 | 0.749 | 1.238 | 26 | 53 |
+| GW11 | `form-fixture-v1` | 1.141 | 0.749 | 1.238 | 43 | 53 |
+| GW11 | `gbm-v1` | 1.124 | 0.747 | 1.238 | 38 | 53 |
+| GW12 | `baseline-v1` | 1.036 | 0.770 | 1.170 | 53 | 51 |
+| GW12 | `form-fixture-v1` | 0.996 | 0.778 | 1.170 | 58 | 51 |
+| GW12 | `gbm-v1` | 1.037 | 0.758 | 1.170 | 52 | 51 |
 
 A handful of gameweeks is too few to tell two models apart by eye; held-out backtests over past
 seasons are what judge that ([`reports/gbm-v1.md`](reports/gbm-v1.md)).
