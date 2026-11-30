@@ -35,7 +35,7 @@ score_bot = _load("score_bot")
 readme_results = _load("readme_results")
 
 NOW = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
-BRANCH = "score-bot/2026-27-gw10"
+BRANCH = "scoring-bot/2026-27-gw10"
 
 
 def event(gw, deadline, settled=True):
@@ -468,6 +468,11 @@ class TestWorkflow(unittest.TestCase):
 
     def test_dry_runs_never_share_a_concurrency_group_with_real_runs(self):
         self.assertIn("github.run_id", self.WORKFLOW.split("concurrency:", 1)[1][:400])
+
+    def test_it_arms_auto_merge_on_the_branches_the_bot_pushes(self):
+        armed = re.findall(r'startswith\("([^"]+)"\)', self.WORKFLOW)
+        self.assertEqual(armed, [score_bot.PREFIX])
+        self.assertTrue(score_bot.bot_branch("2026-27", 11).startswith(score_bot.PREFIX))
 
 
 if __name__ == "__main__":
