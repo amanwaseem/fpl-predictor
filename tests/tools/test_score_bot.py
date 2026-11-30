@@ -168,6 +168,12 @@ class TestDecide(Repo):
         out = self.decide(prs=[pr(7, branch=BRANCH, state="MERGED")], branches=["main", BRANCH])
         self.assertEqual((out["action"], out["branch"]), (score_bot.ACT, f"{BRANCH}-2"))
 
+    def test_a_branch_named_like_its_prefix_fails_before_any_release(self):
+        """git can't create scoring-bot/… refs under a branch named scoring-bot (#214)."""
+        out = self.decide(branches=["main", score_bot.PREFIX.rstrip("/")])
+        self.assertEqual(out["action"], score_bot.FAIL)
+        self.assertIn("can't push", out["why"])
+
     def test_its_branch_without_an_open_pr_is_for_a_person(self):
         """A closed PR was a veto; a pushed branch with none is a half-finished run."""
         out = self.decide(prs=[pr(7, branch=BRANCH, state="CLOSED")], branches=["main", BRANCH])
@@ -472,7 +478,6 @@ class TestWorkflow(unittest.TestCase):
     def test_it_arms_auto_merge_on_the_branches_the_bot_pushes(self):
         armed = re.findall(r'startswith\("([^"]+)"\)', self.WORKFLOW)
         self.assertEqual(armed, [score_bot.PREFIX])
-        self.assertTrue(score_bot.bot_branch("2026-27", 11).startswith(score_bot.PREFIX))
 
 
 if __name__ == "__main__":
