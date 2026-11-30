@@ -30,7 +30,10 @@ RETIRED: dict[str, dict] = {
     "form-fixture-v1": {
         "season": "2026/27",
         "last_gameweek": 12,
-        "reason": "beaten by gbm-v1 over GW9-12, the gameweeks both logged, pooled (#211)",
+        "reason": (
+            "beaten by gbm-v1 on pooled MAE over GW9-12, the gameweeks both logged: "
+            "1.029 v 1.031 (#211)"
+        ),
     },
 }
 

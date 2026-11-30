@@ -43,7 +43,8 @@ so they run anywhere, including the deployed image.
 |---|---|
 | `fpl-fetch` | Snapshot the API to `data/raw/<timestamp>/` (`--skip-players`: bootstrap and fixtures only, in seconds) |
 | `fpl-entry` | Every logged model's entry from one snapshot: written, verified and summarised (`--dry-run`: under `scratch/`) |
-| `fpl-predict-baseline`, `fpl-predict-fixture`, `fpl-predict-gbm` | One model's entry (`--out scratch/`: exploratory, never the log) |
+| `fpl-predict-baseline`, `fpl-predict-gbm` | One model's entry (`--out scratch/`: exploratory, never the log) |
+| `fpl-predict-fixture` | form-fixture-v1, retired after GW12: `--out scratch/` only; it refuses to write to the log |
 | `fpl-train-gbm` | Train the learned model on past seasons and write its held-out report |
 | `fpl-verify` | Check an entry against the snapshot named in its own rows; non-zero on any disagreement |
 | `fpl-summarise` | A readable digest of an entry, into `reports/` |

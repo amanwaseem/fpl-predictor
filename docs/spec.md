@@ -112,8 +112,10 @@ Spearman (0.715 vs 0.712). That is the reason it is logged, not evidence that it
 is better: only its committed entries can show that.
 
 It was the main model from GW6 to GW12, and retired after GW12, when gbm-v1
-(`fpl/models/gbm.py`, ADR 0019), logged beside it from GW9, beat it over the
-gameweeks both logged (#211, ADR 0020). Its code stays: the multi-gameweek plan
+(`fpl/models/gbm.py`, ADR 0019), logged beside it from GW9, beat it on pooled
+MAE over the gameweeks both logged, GW9–12: 1.029 against 1.031 (#211, ADR
+0020). The margin is small, and form-fixture-v1 was ahead on Spearman and
+best-XI points over the same weeks; MAE is the measure the log is judged on. Its code stays: the multi-gameweek plan
 (`fpl/plan.py`) predicts with it.
 
 ### Input requirements
@@ -391,7 +393,7 @@ horizon follows (#55).
 | Scoring harness | Done; scoring PRs are made and merged by the score workflow from GW11 ([ADR 0027](adr/0027-score-prs-merge-themselves.md)) |
 | Package structure, CI, ADRs | Done |
 | Optimiser | Done: `fpl-optimise`, `fpl-plan`, and `/v1/optimise` on the API |
-| Component models | Done: form-fixture-v1, logged from GW6; gbm-v1 from GW9 |
+| Component models | Done: form-fixture-v1, logged GW6–GW12; gbm-v1 from GW9, the main model from GW13 |
 | API and frontend | Done: live at [fpl-predictor-aman.fly.dev](https://fpl-predictor-aman.fly.dev) |
 
 ## 10. Open questions

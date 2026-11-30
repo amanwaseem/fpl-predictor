@@ -21,6 +21,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from fpl.log import roles
+
 # The prediction log schema, in SPEC section 5 order. Declared rather than
 # inferred from the first row: the column set is part of the log contract, and
 # every gameweek has to stay comparable to the ones already committed.
@@ -371,6 +373,19 @@ def write_entry(rows, out_dir, target_gw, model_version, snapshot_id, deadline):
             f"         Fine for an exploratory run in {out_dir}, but this "
             "could never go in predictions/."
         )
+
+    # A retired model's record has ended (fpl.log.roles). fpl-entry already
+    # skips it; this also stops its own command, run from memory, putting an
+    # entry in the log that every later scoring run would refuse.
+    if _is_the_log(out_dir):
+        season = season_of_deadline(deadline_at)
+        last = roles.last_gameweek(model_version, season)
+        if last is not None and target_gw > last:
+            raise SystemExit(
+                f"{model_version} retired after GW{last} in {season} (fpl.log.roles), so it "
+                f"has no GW{target_gw} entry. Pass --out scratch/ for an exploratory run.\n"
+                "Nothing was written."
+            )
 
     # Each season's entries in its own directory (#72): a 2027/28 GW4 written
     # into predictions/ would sit where 2026/27's GW4 is, or beside it as the

@@ -44,8 +44,11 @@ class TestLayout(unittest.TestCase):
                 }
                 self.assertEqual(later, set())
 
-    def test_the_log_contract_imports_nothing_from_fpl(self):
-        self.assertEqual(fpl_imports(FPL / "log" / "contract.py"), set())
+    def test_the_log_contract_imports_nothing_from_fpl_but_the_roles(self):
+        """The roles are data the contract checks a write against (a retired
+        model's entries end); they import nothing themselves, so no cycle."""
+        self.assertEqual(fpl_imports(FPL / "log" / "contract.py"), {"fpl.log", "fpl.log.roles"})
+        self.assertEqual(fpl_imports(FPL / "log" / "roles.py"), set())
 
     def test_models_reach_the_log_only_through_its_contract(self):
         for path in modules("models"):
