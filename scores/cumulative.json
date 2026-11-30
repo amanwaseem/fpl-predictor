@@ -5,27 +5,29 @@
       "comparators": {
         "available": true,
         "form": {
-          "mae": 1.2225,
-          "n": 3328,
-          "xi_actual": 226,
-          "xi_gameweeks": 5
+          "mae": 1.2171,
+          "n": 4674,
+          "xi_actual": 330,
+          "xi_gameweeks": 7
         },
         "gameweeks": [
           4,
           6,
           8,
           9,
-          10
+          10,
+          11,
+          12
         ],
         "points_per_game": {
-          "mae": 1.3779,
-          "n": 3328,
-          "xi_actual": 202,
-          "xi_gameweeks": 5
+          "mae": 1.3996,
+          "n": 4674,
+          "xi_actual": 252,
+          "xi_gameweeks": 7
         },
         "zero": {
-          "mae": 1.3822,
-          "n": 3328
+          "mae": 1.3823,
+          "n": 4674
         }
       },
       "gameweeks_missed": [
@@ -38,7 +40,9 @@
         6,
         8,
         9,
-        10
+        10,
+        11,
+        12
       ],
       "per_gameweek": [
         {
@@ -80,58 +84,76 @@
           "n": 670,
           "rmse": 2.0431,
           "spearman": 0.7715
+        },
+        {
+          "bias": -0.2199,
+          "gameweek": 11,
+          "mae": 1.134,
+          "n": 672,
+          "rmse": 2.2712,
+          "spearman": 0.7492
+        },
+        {
+          "bias": -0.1262,
+          "gameweek": 12,
+          "mae": 1.036,
+          "n": 674,
+          "rmse": 2.1506,
+          "spearman": 0.7696
         }
       ],
       "pooled": {
         "all": {
-          "bias": -0.1736,
-          "mae": 1.0563,
-          "n": 3328,
-          "rmse": 2.0535,
-          "spearman": 0.7471
+          "bias": -0.1734,
+          "mae": 1.0645,
+          "n": 4674,
+          "rmse": 2.1002,
+          "spearman": 0.7505
         },
-        "minutes_mae": 11.3201,
+        "minutes_mae": 11.5158,
         "predicted_to_play": {
-          "bias": -0.2561,
-          "mae": 1.7893,
-          "n": 1916,
-          "rmse": 2.6744,
-          "spearman": 0.5079
+          "bias": -0.2628,
+          "mae": 1.8186,
+          "n": 2677,
+          "rmse": 2.7494,
+          "spearman": 0.4996
         }
       },
       "retired_after": null,
       "role": "baseline",
       "xi": {
-        "captured": 283,
-        "captured_share": 0.4334,
-        "gameweeks": 5,
-        "optimum": 653
+        "captured": 362,
+        "captured_share": 0.3863,
+        "gameweeks": 7,
+        "optimum": 937
       }
     },
     "form-fixture-v1": {
       "comparators": {
         "available": true,
         "form": {
-          "mae": 1.2093,
-          "n": 2674,
-          "xi_actual": 194,
-          "xi_gameweeks": 4
+          "mae": 1.2074,
+          "n": 4020,
+          "xi_actual": 298,
+          "xi_gameweeks": 6
         },
         "gameweeks": [
           6,
           8,
           9,
-          10
+          10,
+          11,
+          12
         ],
         "points_per_game": {
-          "mae": 1.3812,
-          "n": 2674,
-          "xi_actual": 174,
-          "xi_gameweeks": 4
+          "mae": 1.4053,
+          "n": 4020,
+          "xi_actual": 224,
+          "xi_gameweeks": 6
         },
         "zero": {
-          "mae": 1.3691,
-          "n": 2674
+          "mae": 1.3736,
+          "n": 4020
         }
       },
       "gameweeks_missed": [
@@ -142,7 +164,9 @@
         6,
         8,
         9,
-        10
+        10,
+        11,
+        12
       ],
       "per_gameweek": [
         {
@@ -176,63 +200,83 @@
           "n": 670,
           "rmse": 2.034,
           "spearman": 0.7767
+        },
+        {
+          "bias": -0.24,
+          "gameweek": 11,
+          "mae": 1.1405,
+          "n": 672,
+          "rmse": 2.2657,
+          "spearman": 0.7489
+        },
+        {
+          "bias": -0.1718,
+          "gameweek": 12,
+          "mae": 0.9962,
+          "n": 674,
+          "rmse": 2.1003,
+          "spearman": 0.7781
         }
       ],
       "pooled": {
         "all": {
-          "bias": -0.2108,
-          "mae": 1.0293,
-          "n": 2674,
-          "rmse": 2.0189,
-          "spearman": 0.7556
+          "bias": -0.2091,
+          "mae": 1.0423,
+          "n": 4020,
+          "rmse": 2.0758,
+          "spearman": 0.7581
         },
-        "minutes_mae": 11.4199,
+        "minutes_mae": 11.614,
         "predicted_to_play": {
-          "bias": -0.3288,
-          "mae": 1.7464,
-          "n": 1544,
-          "rmse": 2.6296,
-          "spearman": 0.5082
+          "bias": -0.3318,
+          "mae": 1.7849,
+          "n": 2305,
+          "rmse": 2.7195,
+          "spearman": 0.5023
         }
       },
       "retired_after": null,
       "role": "main",
       "xi": {
-        "captured": 191,
-        "captured_share": 0.3767,
-        "gameweeks": 4,
-        "optimum": 507
+        "captured": 292,
+        "captured_share": 0.3692,
+        "gameweeks": 6,
+        "optimum": 791
       }
     },
     "gbm-v1": {
       "comparators": {
         "available": true,
         "form": {
-          "mae": 1.1163,
-          "n": 1339,
-          "xi_actual": 126,
-          "xi_gameweeks": 2
+          "mae": 1.1601,
+          "n": 2685,
+          "xi_actual": 230,
+          "xi_gameweeks": 4
         },
         "gameweeks": [
           9,
-          10
+          10,
+          11,
+          12
         ],
         "points_per_game": {
-          "mae": 1.3432,
-          "n": 1339,
-          "xi_actual": 96,
-          "xi_gameweeks": 2
+          "mae": 1.3983,
+          "n": 2685,
+          "xi_actual": 146,
+          "xi_gameweeks": 4
         },
         "zero": {
-          "mae": 1.3577,
-          "n": 1339
+          "mae": 1.3702,
+          "n": 2685
         }
       },
       "gameweeks_missed": [],
       "gameweeks_pending": [],
       "gameweeks_scored": [
         9,
-        10
+        10,
+        11,
+        12
       ],
       "per_gameweek": [
         {
@@ -250,32 +294,48 @@
           "n": 670,
           "rmse": 1.9665,
           "spearman": 0.7778
+        },
+        {
+          "bias": -0.1596,
+          "gameweek": 11,
+          "mae": 1.1236,
+          "n": 672,
+          "rmse": 2.1899,
+          "spearman": 0.7472
+        },
+        {
+          "bias": -0.0735,
+          "gameweek": 12,
+          "mae": 1.0365,
+          "n": 674,
+          "rmse": 2.1013,
+          "spearman": 0.7584
         }
       ],
       "pooled": {
         "all": {
-          "bias": -0.1016,
-          "mae": 0.9784,
-          "n": 1339,
-          "rmse": 1.8815,
-          "spearman": 0.7761
+          "bias": -0.1091,
+          "mae": 1.0293,
+          "n": 2685,
+          "rmse": 2.0184,
+          "spearman": 0.7645
         },
-        "minutes_mae": 11.2465,
+        "minutes_mae": 11.9956,
         "predicted_to_play": {
-          "bias": -0.1264,
-          "mae": 1.3122,
-          "n": 990,
-          "rmse": 2.1601,
-          "spearman": 0.7211
+          "bias": -0.142,
+          "mae": 1.3861,
+          "n": 1986,
+          "rmse": 2.3339,
+          "spearman": 0.6988
         }
       },
       "retired_after": null,
       "role": "challenger",
       "xi": {
-        "captured": 119,
-        "captured_share": 0.4818,
-        "gameweeks": 2,
-        "optimum": 247
+        "captured": 209,
+        "captured_share": 0.3936,
+        "gameweeks": 4,
+        "optimum": 531
       }
     }
   }
