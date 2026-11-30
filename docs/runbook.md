@@ -477,7 +477,9 @@ found at 11:50 on deadline day costs more than one found now.
 
 The PR needs one green check, `ci`. It passes only when everything else did:
 the tests below on Linux and macOS, the rule 1 check below on Linux, and a
-lint. An entry PR adds no
+lint. One exception: when GitHub has no macOS runner, the macOS job is
+cancelled after about 15 minutes without running, and `ci` passes with a
+warning on Linux's result alone (#216). An entry PR adds no
 Python, so the lint cannot fail on it — if `ci` is red, the cause is in the
 other jobs, and the job list on the PR names which one.
 
