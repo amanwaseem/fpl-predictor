@@ -20,10 +20,13 @@ import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
+from fpl.log import roles
 from fpl.log.contract import (
     FIELDS,
     parse_entry_filename,
+    season_of_deadline,
     validate_rows,
     write_entry,
 )
@@ -386,6 +389,37 @@ class TestPostDeadlineGuard(TempCwd):
         with self.assertRaises(SystemExit) as cm:
             write_entry(rows(), "scratch", 4, "baseline-v1", "snap", "Friday")
         self.assertIn("not a SPEC section 5 timestamp", str(cm.exception))
+
+
+class TestRetiredModelGuard(TempCwd):
+    """A retired model's own command can't add to the log after its last gameweek."""
+
+    def setUp(self):
+        super().setUp()
+        ahead = datetime.now(UTC) + timedelta(days=1)
+        self.deadline = ahead.strftime("%Y-%m-%dT%H:%M:%SZ")
+        season = season_of_deadline(ahead)
+        retired = {"old-v1": {"season": season, "last_gameweek": 4, "reason": "test"}}
+        patcher = mock.patch.dict(roles.RETIRED, retired)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write(self, out, gw, model="old-v1"):
+        data = [{**row, "gameweek": gw} for row in rows()]
+        return write_entry(data, out, gw, model, "snap", self.deadline)
+
+    def test_refuses_an_entry_after_retirement(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.write("predictions", 5)
+        self.assertIn("retired after GW4", str(cm.exception))
+        self.assertFalse((self.tmp / "predictions").exists())
+
+    def test_its_last_gameweek_and_scratch_runs_still_work(self):
+        self.assertTrue(self.write("predictions", 4).exists())
+        self.assertTrue(self.write("scratch", 5).exists())
+
+    def test_other_models_are_not_affected(self):
+        self.assertTrue(self.write("predictions", 5, model="baseline-v1").exists())
 
 
 class TestWriteEntryValidates(unittest.TestCase):

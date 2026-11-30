@@ -39,6 +39,10 @@ record: how one ends.
 - **Now:** `baseline-v1` the baseline, `form-fixture-v1` the main model,
   `gbm-v1` the challenger from GW9. `form-fixture-v1` retires once `gbm-v1`
   has three scored gameweeks and beats it.
+- **From GW13 (2026-11-30, #211):** `gbm-v1` is the main model, and
+  `form-fixture-v1` retired after GW12. "Beats" here was pooled MAE over
+  GW9–12, the gameweeks both logged: 1.029 against 1.031. form-fixture-v1 was
+  ahead on Spearman and best-XI points over the same weeks.
 
 ## Consequences
 
