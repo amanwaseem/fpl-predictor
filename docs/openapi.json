@@ -2640,7 +2640,7 @@
     },
     "/v1/live/{gameweek}": {
       "get": {
-        "description": "Live points and match scores for a gameweek, from FPL, a minute old at most.\nProvisional until FPL confirms them; official scoring waits for that.",
+        "description": "Live points and match scores for a gameweek, from FPL, a minute old at most.\nProvisional until FPL confirms them; official scoring waits for that. With a\nteam, limited like the optimiser: each new team is a request to FPL.",
         "operationId": "get_live_v1_live__gameweek__get",
         "parameters": [
           {
@@ -2708,6 +2708,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "502": {
             "content": {

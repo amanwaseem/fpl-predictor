@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { playingGameweek, weekState } from "../week";
-import { api, unwrap } from "./client";
+import { api, unwrap, type Schemas } from "./client";
 
 // Every logged model: its gameweeks and role. It needs only the log.
 export function useModels() {
@@ -60,6 +60,20 @@ export function useWeek() {
 // Once a minute: FPL's live data is cached that long by the API (#199).
 export const LIVE_POLL_MS = 60_000;
 
+// While a match is on, and between one match and the next on a match day: a
+// poll that stopped when the early match ended would never see the later
+// ones start. Not for a kick-off more than this far ahead.
+const NEXT_MATCH_HOURS = 3;
+
+function keepAsking(data: Schemas["Live"] | undefined): boolean {
+  if (!data) return false;
+  if (data.in_play) return true;
+  const soon = Date.now() + NEXT_MATCH_HOURS * 3_600_000;
+  return data.fixtures.some(
+    (f) => f.state === "not_started" && !!f.kickoff_utc && Date.parse(f.kickoff_utc) <= soon,
+  );
+}
+
 // A gameweek's live points and scores, and a team's picks if one is given.
 // Asked again every minute while a match is on, and not otherwise.
 export function useLive(gameweek: number | null | undefined, team?: number | null) {
@@ -72,7 +86,7 @@ export function useLive(gameweek: number | null | undefined, team?: number | nul
           params: { path: { gameweek: gameweek! }, query: { team: team ?? undefined } },
         }),
       ),
-    refetchInterval: (query) => (query.state.data?.in_play ? LIVE_POLL_MS : false),
+    refetchInterval: (query) => (keepAsking(query.state.data) ? LIVE_POLL_MS : false),
     retry: false,
   });
 }

@@ -10,7 +10,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from fpl.api import live, news, queries, schemas, solver, upstream
-from fpl.api.limits import solver_rate
+from fpl.api.limits import limit, solver_rate, team_window
 from fpl.api.problems import responses
 from fpl.db import migrate
 
@@ -125,9 +125,13 @@ def get_news(db: Database):
 
 
 @v1.get(
-    "/live/{gameweek}", response_model=schemas.Live, tags=["gameweeks"], responses=responses(502)
+    "/live/{gameweek}",
+    response_model=schemas.Live,
+    tags=["gameweeks"],
+    responses=responses(429, 502),
 )
 def get_live(
+    request: Request,
     db: Database,
     gameweek: GameweekParam,
     team: Annotated[
@@ -136,7 +140,10 @@ def get_live(
     ] = None,
 ):
     """Live points and match scores for a gameweek, from FPL, a minute old at most.
-    Provisional until FPL confirms them; official scoring waits for that."""
+    Provisional until FPL confirms them; official scoring waits for that. With a
+    team, limited like the optimiser: each new team is a request to FPL."""
+    if team is not None:
+        limit(team_window, request, "Too many live requests for a team; try again shortly.")
     with db.connect() as conn:
         season = queries.resolve_season(conn, None)
     return live.live(db, season, gameweek, team)

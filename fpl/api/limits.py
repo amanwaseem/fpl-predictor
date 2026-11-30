@@ -1,4 +1,4 @@
-"""Rate limiting for the solver routes (#83).
+"""Rate limiting for the solver routes (#83), and for live points with a team (#199).
 
     FPL_SOLVER_RATE=10/60     # ten requests a minute per client (the default)
     FPL_SOLVER_RATE=off       # no limit: for a load test against a local server
@@ -84,6 +84,10 @@ class SlidingWindow:
 
 
 solver_window = SlidingWindow(configured(os.environ.get("FPL_SOLVER_RATE", DEFAULT)))
+# Live points with a team read that team's picks from FPL, uncached for a new
+# team: limited like the solver, so no client can make the server ask FPL for
+# team after team. The Live page asks once a minute.
+team_window = SlidingWindow(configured(os.environ.get("FPL_SOLVER_RATE", DEFAULT)))
 
 
 def client_of(request: Request, environ=os.environ):
@@ -92,12 +96,13 @@ def client_of(request: Request, environ=os.environ):
     return request.client.host if request.client else "unknown"
 
 
+def limit(window, request, message):
+    """429 with Retry-After once `request`'s client is over `window`'s rate."""
+    wait = window.allow(client_of(request))
+    if wait is not None:
+        raise HTTPException(429, message, headers={"Retry-After": str(max(1, int(wait + 0.999)))})
+
+
 def solver_rate(request: Request):
     """A dependency for the solver routes: 429 with Retry-After once over the rate."""
-    wait = solver_window.allow(client_of(request))
-    if wait is not None:
-        raise HTTPException(
-            429,
-            "Too many optimiser requests; try again shortly.",
-            headers={"Retry-After": str(max(1, int(wait + 0.999)))},
-        )
+    limit(solver_window, request, "Too many optimiser requests; try again shortly.")
