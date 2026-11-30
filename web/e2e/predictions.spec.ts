@@ -74,6 +74,7 @@ test("the arrows step through the logged gameweeks and stop at the ends", async 
   const logged = [
     ...new Set<number>(models.flatMap((m: { gameweeks_logged: number[] }) => m.gameweeks_logged)),
   ].sort((a, b) => a - b);
+  test.skip(logged.length < 2, "the arrows need two logged gameweeks");
   await page.goto(`/gameweeks/${logged[0]}?position=MID`);
   await expect(page.getByRole("link", { name: `Gameweek ${logged[0]! - 1}` })).toHaveCount(0);
   await page.getByRole("link", { name: `Gameweek ${logged[1]}` }).click();
@@ -137,6 +138,7 @@ test("Actual shows only once a gameweek is scored", async ({ page, request }) =>
   const all = models.flatMap((m: { gameweeks_logged: number[] }) => m.gameweeks_logged);
   const scored = new Set(models.flatMap((m: { gameweeks_scored: number[] }) => m.gameweeks_scored));
   const pending = all.find((gw: number) => !scored.has(gw));
+  test.skip(scored.size === 0, "no gameweek is scored");
   await page.goto(`/gameweeks/${[...scored][0]}`);
   const table = page.getByRole("table", { name: "Predictions" });
   await expect(table.getByRole("columnheader", { name: /Actual/ })).toBeVisible();
@@ -145,6 +147,13 @@ test("Actual shows only once a gameweek is scored", async ({ page, request }) =>
   await page.goto(`/gameweeks/${pending}`);
   await expect(table.getByRole("columnheader", { name: /Predicted/ })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: /Actual/ })).toHaveCount(0);
+  // Nor is it a sort: a link sorted by Actual falls back to Points.
+  await page.goto(`/gameweeks/${pending}?sort=actual_points`);
+  await expect(
+    page
+      .getByRole("group", { name: "Sort by" })
+      .getByRole("button", { name: "Points", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("every row shows its opponents, doubles and blanks included", async ({ page, request }) => {
