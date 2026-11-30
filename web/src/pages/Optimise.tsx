@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, unwrap, type Schemas } from "../api/client";
-import { useModels, usePhotoCodes, useStatus } from "../api/queries";
+import { useGameweek, useModels, usePhotoCodes, useStatus } from "../api/queries";
 import { Chip, ClubBadge, Loading, PlayerPhoto } from "../components/bits";
 import { useTitle } from "../useTitle";
 import { Problem } from "../components/Problem";
@@ -10,7 +10,7 @@ import { SquadView } from "../components/SquadView";
 import { fixed, formatLocal, positiveInt, signed } from "../format";
 import { liveModels, modelName } from "../models";
 import { forgetTeam, saveTeam, savedTeam, type MyTeam } from "../remember";
-import { ENTRY_WINDOW_HOURS } from "../week";
+import { ENTRY_WINDOW_HOURS, playingGameweek, weekState } from "../week";
 
 type Plan = Schemas["Plan"];
 
@@ -167,6 +167,9 @@ export function Optimise() {
     // for it either; and only once it can be asked, as refetch ignores
     // `enabled`.
     if (asked === team && asking) void advice.refetch();
+    // Not askable (between gameweeks, or last week's advice): the predictions
+    // may have arrived since the status was read.
+    else if (asked === team) void status.refetch();
     else setParams(next);
   };
 
@@ -243,9 +246,41 @@ export function Optimise() {
       )}
 
       {models.isError && <Problem error={models.error} />}
-      {team !== null && (between || stale) && status.data && <Between status={status.data} />}
+      {team !== null && between && status.data && <Between status={status.data} />}
+      {/* Advice for a deadline that has gone, told from the advice itself:
+          the status may be out of date, or unreadable. */}
+      {team !== null && stale && !between && advice.data && (
+        <section className="section card" aria-labelledby="stale">
+          <h2 id="stale">The gameweek {advice.data.gameweek} deadline has passed</h2>
+          <p className="muted">
+            Its advice is no longer worth following, so it isn&rsquo;t shown. Advice for the next
+            gameweek comes with its predictions.{" "}
+            {notMain(advice.data.model_version) && (
+              <Link to={withoutModel()}>See our main advice</Link>
+            )}
+          </p>
+          <button
+            type="button"
+            className="button button-ghost"
+            onClick={() => {
+              void status.refetch();
+              void advice.refetch();
+            }}
+          >
+            Check again
+          </button>
+        </section>
+      )}
       {advice.isFetching && <Loading what="Reading your team and working out the best moves" />}
       {advice.isError && <TeamProblem error={advice.error} team={team} />}
+      {/* "Don't take hits" lives with the plan; with no plan, a way back. */}
+      {advice.isError && noHits && (
+        <p>
+          <button type="button" className="link-button" onClick={() => setParam("hits", null)}>
+            Allow hits and ask again
+          </button>
+        </p>
+      )}
       {advice.data && !stale && (
         <section className="section" aria-labelledby="advice">
           <div className="section-head">
@@ -346,6 +381,9 @@ export function Optimise() {
 // way to see how the gameweek just gone is going.
 function Between({ status }: { status: Schemas["Status"] }) {
   const [now] = useState(() => Date.now());
+  // Whether the last gameweek is still being played, for the link's words.
+  const playing = useGameweek(playingGameweek(status));
+  const live = weekState(status, playing.data?.fixtures, new Date(now)).kind === "live";
   const next = status.next_gameweek;
   const deadline = status.next_deadline_utc;
   if (!next || !deadline)
@@ -356,22 +394,21 @@ function Between({ status }: { status: Schemas["Status"] }) {
       </section>
     );
   const arrives = Date.parse(deadline) - ENTRY_WINDOW_HOURS * 3_600_000;
-  const day = new Date(arrives).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  const last = next - 1;
   return (
     <section className="section card" aria-labelledby="between">
       <h2 id="between">
-        GW{next} advice arrives {arrives > now ? day : "before the deadline"}
+        GW{next} advice arrives{" "}
+        {arrives > now ? formatLocal(new Date(arrives).toISOString()) : "before the deadline"}
       </h2>
       <p className="muted">
-        It comes with our gameweek {next} predictions, about a day before the{" "}
+        It comes with our gameweek {next} predictions, up to {ENTRY_WINDOW_HOURS} hours before the{" "}
         {formatLocal(deadline)} deadline. Come back then.
       </p>
-      {next > 1 && (
-        <Link to={`/gameweeks/${next - 1}`}>See how gameweek {next - 1} is going →</Link>
+      {last > 0 && (
+        <Link to={`/gameweeks/${last}`}>
+          See how gameweek {last} {live ? "is going" : "went"} →
+        </Link>
       )}
     </section>
   );

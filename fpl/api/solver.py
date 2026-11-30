@@ -130,7 +130,8 @@ def solve(
             include_unavailable=include_unavailable,
             bank=bank,
             free_transfers=free_transfers,
-            max_hits=max_hits,
+            # Only transfers take hits: a squad from scratch is the same answer.
+            max_hits=max_hits if squad is not None else None,
             squad=sorted(squad.items()) if squad is not None else None,
         )
         result = cached(connection, key)
