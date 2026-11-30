@@ -51,7 +51,7 @@ from fpl.paths import require_project_root
 LOGGED_MODELS = (
     (predict_baseline.MODEL_VERSION, predict_baseline.main),
     # From GW9 (#85): its artifact is fetched by hash from its release. The
-    # main model from GW12, when form-fixture-v1 retired (fpl.log.roles).
+    # main model from GW13, when form-fixture-v1 retired (fpl.log.roles).
     (gbm.MODEL_VERSION, gbm.main),
 )
 

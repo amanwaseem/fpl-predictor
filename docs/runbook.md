@@ -47,7 +47,7 @@ Work out three things and write them down:
 |---|---|
 | **N** | the gameweek to predict |
 | **Deadline** | GW N's `deadline_time`, UTC — see below |
-| **Model version** | `baseline-v1` and `gbm-v1`, one entry each (`form-fixture-v1` was logged GW6–GW11) |
+| **Model version** | `baseline-v1` and `gbm-v1`, one entry each (`form-fixture-v1` was logged GW6–GW12) |
 
 The entry will be written to `predictions/gwNN_<model-version>.csv` in
 2026/27, and to `predictions-<season>/` from 2027/28 (`predictions-2027-28/`),
