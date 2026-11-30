@@ -44,8 +44,8 @@ the naive prediction a model has to beat.
 | Model | Role | Scored | Missed | MAE | `form` MAE | XI points | `form` XI points |
 |---|---|---|---|---|---|---|---|
 | `baseline-v1` | baseline | GW4, GW6, GW8, GW9, GW10, GW11, GW12 | GW5, GW7 | 1.065 | 1.217 | 362 | 330 |
-| `form-fixture-v1` | main | GW6, GW8, GW9, GW10, GW11, GW12 | GW7 | 1.042 | 1.207 | 292 | 298 |
-| `gbm-v1` | challenger | GW9, GW10, GW11, GW12 | | 1.029 | 1.160 | 209 | 230 |
+| `form-fixture-v1` | retired | GW6, GW8, GW9, GW10, GW11, GW12 | GW7 | 1.042 | 1.207 | 292 | 298 |
+| `gbm-v1` | main | GW9, GW10, GW11, GW12 | | 1.029 | 1.160 | 209 | 230 |
 
 "XI points" is what each model's best predicted starting eleven actually scored, summed over
 its gameweeks. A missed gameweek had no entry before the deadline, and stays missed. Each row is
