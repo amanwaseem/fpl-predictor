@@ -36,19 +36,15 @@ jobs:
       # Types over fpl/, tools/ and tests/ (#76); [tool.mypy] in pyproject.toml.
       - run: mypy
 
-  # Every real log entry is produced on macOS, so the suite runs there as well
-  # as on Linux. One Python only: 3.13 is pinned so an entry can be reproduced
-  # from the environment that made it, and a second version would argue
-  # against the pin rather than test it.
+  # The suite runs on Linux, where the entry and score workflows run, and on
+  # macOS, where people run it. One Python only: 3.13 is pinned so an entry can
+  # be reproduced from the environment that made it, and a second version would
+  # argue against the pin rather than test it.
   test:
-    name: test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: test (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # LightGBM's wheel on macOS needs the OpenMP runtime (#85).
       - if: runner.os == 'macOS'
@@ -75,8 +71,19 @@ jobs:
       - name: Coverage report
         run: |
           coverage combine
-          echo "### Coverage (${{ matrix.os }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Coverage (${{ runner.os }})" >> "$GITHUB_STEP_SUMMARY"
           coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+
+  # The same steps on macOS. Its own job, not a matrix leg, so the ci gate can
+  # tell its result apart: GitHub's macOS runners sometimes have no capacity
+  # for hours and cancel the job before it starts (2026-11-30). A cancelled
+  # macOS job doesn't hold up ci, so score and entry PRs still merge
+  # themselves; a failed one does.
+  test-macos:
+    name: test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps: *test-steps
 
   log-immutable:
     runs-on: ubuntu-latest
@@ -264,18 +271,23 @@ jobs:
   # this job, and a skipped required check counts as passing.
   ci:
     if: always()
-    needs: [lint, test, log-immutable, db, image, web]
+    needs: [lint, test, test-macos, log-immutable, db, image, web]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Every job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "results: $RESULTS"
-          for r in $RESULTS; do
-            [ "$r" = "success" ] || { echo "a required job did not succeed"; exit 1; }
-          done
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if [ "$(echo "$NEEDS" | jq -r '."test-macos".result')" = "cancelled" ]; then
+            echo "::warning::test (macos-latest) was cancelled, probably for want of a runner; Linux ran the suite."
+          fi
+          failed=$(echo "$NEEDS" | jq -r 'to_entries[]
+            | select(.value.result != "success")
+            | select(.key != "test-macos" or .value.result != "cancelled")
+            | .key')
+          [ -z "$failed" ] || { echo "did not succeed: $failed"; exit 1; }
 
       # Entry PRs merge themselves the moment this job passes (#119, ADR
       # 0024), so on a PR it refuses a new entry whose deadline has passed or
