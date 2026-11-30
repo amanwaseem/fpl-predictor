@@ -29,8 +29,8 @@ ROLES = {
 RETIRED: dict[str, dict] = {
     "form-fixture-v1": {
         "season": "2026/27",
-        "last_gameweek": 11,
-        "reason": "beaten by gbm-v1 over GW9-11, the gameweeks both logged, pooled (#211)",
+        "last_gameweek": 12,
+        "reason": "beaten by gbm-v1 over GW9-12, the gameweeks both logged, pooled (#211)",
     },
 }
 
