@@ -171,6 +171,12 @@ def decide(bootstrap, prs, branches, now, root="."):
     out.update(season=season.replace("/", "-"), log_dir=str(log_dir), scores_dir=str(scores_dir))
     if not ready:
         return result(SKIP, "Every settled gameweek in the log is scored.")
+    if PREFIX.rstrip("/") in branches:
+        return result(
+            FAIL,
+            f"A branch named {PREFIX.rstrip('/')} exists, so git can't push {PREFIX}… branches "
+            "under it. Rename that branch, or change PREFIX in tools/score_bot.py.",
+        )
 
     out.update(gameweeks=ready)
     gameweeks = named(ready)
