@@ -16,15 +16,41 @@ const scores: { models: Record<string, Scored> } = JSON.parse(
   readFileSync(new URL("../../scores/cumulative.json", import.meta.url), "utf8"),
 );
 const models = Object.values(scores.models);
-const main = models.find((m) => m.role === "main")!;
 const baseline = models.find((m) => m.role === "baseline")!;
+
+// Retired models, and what they were: from fpl/log/roles.py, which
+// scores/cumulative.json only marks "retired".
+const retiredFrom: Record<string, string> = Object.fromEntries(
+  [
+    ...readFileSync(new URL("../../fpl/log/roles.py", import.meta.url), "utf8").matchAll(
+      /"([a-z0-9-]+)": \{[^}]*?"role": "(\w+)"/g,
+    ),
+  ].map((m) => [m[1]!, m[2]!]),
+);
+type Named = Scored & { retired_after: number | null; name: string };
+const named: Named[] = Object.entries(scores.models).map(([name, m]) => ({
+  ...(m as Scored & { retired_after: number | null }),
+  name,
+}));
+
+// Ours each week is the model that was main that week (#194): a main model
+// retired after it, or the main model now.
+const mainIn = (gw: number) =>
+  named
+    .filter((m) => retiredFrom[m.name] === "main" && (m.retired_after ?? 0) >= gw)
+    .sort((a, b) => (a.retired_after ?? 0) - (b.retired_after ?? 0))[0] ??
+  named.find((m) => m.role === "main");
+const weeks = [...new Set(models.flatMap((m) => m.per_gameweek.map((w) => w.gameweek)))].sort(
+  (a, b) => a - b,
+);
+const ours: Week[] = weeks.flatMap(
+  (gw) => mainIn(gw)?.per_gameweek.filter((w) => w.gameweek === gw) ?? [],
+);
 
 // Average error pooled over player rows, as the scorecard pools it.
 const pooled = (weeks: Week[]) =>
   weeks.reduce((sum, w) => sum + w.mae * w.n, 0) / weeks.reduce((sum, w) => sum + w.n, 0);
-const shared = main.per_gameweek.filter((w) =>
-  baseline.per_gameweek.some((b) => b.gameweek === w.gameweek),
-);
+const shared = ours.filter((w) => baseline.per_gameweek.some((b) => b.gameweek === w.gameweek));
 const formOn = (gw: number) => baseline.per_gameweek.find((b) => b.gameweek === gw)!;
 const better =
   ((pooled(shared.map((w) => formOn(w.gameweek))) - pooled(shared)) /
@@ -49,9 +75,7 @@ test("the track record leads with how far off our predictions are, against going
   await page.goto("/track-record");
   const answer = page.getByText(/^On average our predictions are/);
   // Pooled from the weeks, as a promotion makes ours more than one model's.
-  await expect(answer).toContainText(
-    `${pooled(main.per_gameweek).toFixed(2)} points off per player`,
-  );
+  await expect(answer).toContainText(`${pooled(ours).toFixed(2)} points off per player`);
   await expect(answer).toContainText(
     Math.abs(better) < 0.05
       ? "level with going by form"
