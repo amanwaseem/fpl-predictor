@@ -373,21 +373,24 @@ def player(connection, season, player_id):
         .order_by(Prediction.gameweek, Prediction.model_version)
     ).mappings()
 
-    # His price in the newest entry he is in, as FPL had it at that snapshot
-    # (#200). Null only for a player no entry has.
-    price = connection.scalar(
-        select(Prediction.price)
+    # His price and status in the newest entry he is in, as FPL had them at
+    # that snapshot (#200). None only for a player no entry has.
+    newest = connection.execute(
+        select(Prediction.price, Prediction.status)
         .where(Prediction.season == season, Prediction.player_id == player_id)
         .order_by(Prediction.gameweek.desc())
         .limit(1)
-    )
+    ).first()
+    price = newest.price if newest else None
+    # "u": he has left the league, so his last club's matches aren't his.
+    left = newest is not None and newest.status == "u"
 
     return dict(row) | {
         "season": season,
         "price": None if price is None else float(price),
         "clubs": clubs,
         "history": [dict(h) for h in history],
-        "upcoming": upcoming(connection, season, player_id),
+        "upcoming": [] if left else upcoming(connection, season, player_id),
         "predictions": [dict(p) for p in predicted],
     }
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError, unwrap, type Schemas } from "../api/client";
 import { POSITION_NAMES, useGameweek, useModels, useNews } from "../api/queries";
@@ -32,12 +32,15 @@ function PlayerPage({ playerId }: { playerId: number }) {
   const models = useModels();
   // His doubt, if FPL has one now (#200), and the newest predicted gameweek's
   // fixtures, for who he plays.
-  const news = useNews().data?.items.find((n) => n.player_id === playerId);
+  const newsList = useNews();
+  const news = newsList.data?.items.find((n) => n.player_id === playerId);
   const predictions = player.data?.predictions ?? [];
   const newestGameweek = predictions.length
     ? Math.max(...predictions.map((x) => x.gameweek))
     : null;
-  const newestFixtures = useGameweek(newestGameweek).data?.fixtures;
+  const newest = useGameweek(newestGameweek);
+  const newestFixtures = newest.data?.fixtures;
+  const [now] = useState(() => Date.now());
 
   if (player.isPending || models.isPending)
     return (
@@ -92,23 +95,33 @@ function PlayerPage({ playerId }: { playerId: number }) {
   const club = p.clubs.at(-1)?.team ?? "";
   const sum = (key: "total_points" | "minutes" | "goals_scored" | "assists" | "clean_sheets") =>
     p.history.reduce((s, f) => s + f[key], 0);
-  // This week: the newest prediction, who he plays, and, while it is still
-  // to be played, his chance of playing.
+  // The club he was at in a gameweek: his spell then, for a player who moved.
+  const clubIn = (gw: number) =>
+    p.clubs.find(
+      (c) => c.first_gameweek <= gw && (c.last_gameweek === null || gw <= c.last_gameweek),
+    )?.team ?? club;
+  // This week: the newest prediction, who he plays, and, until its deadline,
+  // his chance of playing. After it, FPL's chance is for the week after.
   const thisWeek = newestGameweek === null ? undefined : predicted(newestGameweek);
   const thisWeekPlayed = thisWeek ? played.has(thisWeek.gameweek) : false;
+  const beforeDeadline = !!newest.data && Date.parse(newest.data.deadline_utc) > now;
+  // Fit only when the news was read and he isn't in it.
+  const chance = news ? chanceText(news) : newsList.isSuccess ? "Fit" : "–";
   const opponent = !thisWeek
     ? null
-    : newestFixtures?.length
-      ? opponentText(newestFixtures, club)
-      : played.has(thisWeek.gameweek)
-        ? played
-            .get(thisWeek.gameweek)!
-            .map((f) => `${f.opponent} (${f.was_home ? "H" : "A"})`)
-            .join(", ")
-        : p.upcoming
-            .filter((u) => u.gameweek === thisWeek.gameweek)
-            .map((u) => `${u.opponent} (${u.was_home ? "H" : "A"})`)
-            .join(", ") || null;
+    : newest.isPending
+      ? "…"
+      : newestFixtures?.length
+        ? opponentText(newestFixtures, clubIn(thisWeek.gameweek))
+        : played.has(thisWeek.gameweek)
+          ? played
+              .get(thisWeek.gameweek)!
+              .map((f) => `${f.opponent} (${f.was_home ? "H" : "A"})`)
+              .join(", ")
+          : p.upcoming
+              .filter((u) => u.gameweek === thisWeek.gameweek)
+              .map((u) => `${u.opponent} (${u.was_home ? "H" : "A"})`)
+              .join(", ") || null;
 
   return (
     <div className="wrap page">
@@ -134,7 +147,15 @@ function PlayerPage({ playerId }: { playerId: number }) {
                     )
                     .join(", then ")}
             </span>
-            {p.price !== null && <span className="player-price">£{p.price.toFixed(1)}m</span>}
+            {/* As FPL had it for the newest entry he is in, which may be older. */}
+            {p.price !== null && (
+              <>
+                <span className="player-price">£{p.price.toFixed(1)}m</span>
+                {newestGameweek !== null && (
+                  <span className="muted small">at GW{newestGameweek}</span>
+                )}
+              </>
+            )}
           </p>
           {news && (
             <p className={isOut(news) ? "player-news player-news-out" : "player-news"}>
@@ -156,10 +177,10 @@ function PlayerPage({ playerId }: { playerId: number }) {
               <dt>Opponent</dt>
               <dd className="stat-text">{opponent ?? "–"}</dd>
             </div>
-            {!thisWeekPlayed && (
+            {beforeDeadline && (
               <div className="stat">
                 <dt>Chance of playing</dt>
-                <dd className="stat-text">{news ? chanceText(news) : "Fit"}</dd>
+                <dd className="stat-text">{chance}</dd>
               </div>
             )}
           </dl>
@@ -172,24 +193,25 @@ function PlayerPage({ playerId }: { playerId: number }) {
           <p className="muted">No matches to come are known yet.</p>
         ) : (
           <ol className="card upcoming" aria-label="Next matches">
-            {p.upcoming.map((u) => (
+            {p.upcoming.map((u, i) => (
               <li key={`${u.gameweek}-${u.kickoff_utc}`}>
                 <span className="upcoming-gw">{u.gameweek ? `GW${u.gameweek}` : "TBC"}</span>
                 <ClubBadge team={u.opponent} />
                 <span>{u.was_home ? "Home" : "Away"}</span>
-                <span className="muted small" title={formatLocal(u.kickoff_utc)}>
-                  {new Date(u.kickoff_utc).toLocaleDateString("en-GB", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </span>
-                {/* Predicted only for the gameweek we have predicted. */}
-                {thisWeek && !thisWeekPlayed && u.gameweek === thisWeek.gameweek && (
-                  <strong className="upcoming-points">
-                    {thisWeek.predicted_points.toFixed(1)} pts
-                  </strong>
-                )}
+                <span className="muted small">{formatLocal(u.kickoff_utc)}</span>
+                {/* Predicted only for the gameweek we have predicted, and once:
+                    in a double gameweek it is both matches' total. */}
+                {thisWeek &&
+                  !thisWeekPlayed &&
+                  u.gameweek === thisWeek.gameweek &&
+                  p.upcoming.findIndex((x) => x.gameweek === u.gameweek) === i && (
+                    <strong className="upcoming-points">
+                      {thisWeek.predicted_points.toFixed(1)} pts
+                      {p.upcoming.filter((x) => x.gameweek === u.gameweek).length > 1
+                        ? " for both"
+                        : ""}
+                    </strong>
+                  )}
               </li>
             ))}
           </ol>

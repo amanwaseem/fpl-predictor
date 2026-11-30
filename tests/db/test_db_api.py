@@ -23,6 +23,7 @@ from fpl.db.models import (
     Player,
     PlayerClub,
     PlayerFixtureStats,
+    Prediction,
     Season,
     SeasonPlayer,
     Snapshot,
@@ -369,6 +370,29 @@ class TestRoutes(APICase):
             [(u["opponent"], u["was_home"]) for u in body["upcoming"]],
             [("AVL", False), ("AVL", True)],
         )
+
+    def test_a_player_who_has_left_the_league_has_no_matches_to_come(self):
+        """FPL keeps his last club; status "u" says he isn't there any more."""
+        with self.engine.begin() as c:
+            c.execute(
+                insert(Fixture).values(
+                    season=SEASON,
+                    fixture_id=90,
+                    gameweek=8,
+                    kickoff_utc=datetime.now(UTC) + timedelta(days=3),
+                    team_h=1,
+                    team_a=2,
+                    finished=False,
+                )
+            )
+        self.assertEqual(len(self.get("/v1/players/1")["upcoming"]), 1)
+        with self.engine.begin() as c:
+            c.execute(
+                update(Prediction)
+                .where(Prediction.player_id == 1, Prediction.gameweek == 8)
+                .values(status="u")
+            )
+        self.assertEqual(self.get("/v1/players/1")["upcoming"], [])
 
     def test_a_player_not_in_the_season_is_404(self):
         self.get("/v1/players/999", 404)
