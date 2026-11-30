@@ -123,19 +123,26 @@ function Entry({ gameweek }: { gameweek: number }) {
   const asked_teams = (params.get("team") ?? "").split(",").filter(Boolean);
   const teams = entry.data ? asked_teams.filter((t) => clubs.includes(t)) : asked_teams;
   const prices = items.map((r) => r.price);
-  const cheapest = Math.floor(Math.min(...prices) * 2) / 2;
+  // The slider's stops are £0.5m apart, from the first that keeps the cheapest
+  // player in, so no stop empties the list.
+  const cheapest = Math.ceil(Math.min(...prices) * 2) / 2;
   const dearest = Math.ceil(Math.max(...prices) * 2) / 2;
   const asked_max = Number(params.get("max"));
   const maxPrice =
     params.get("max") !== null &&
     Number.isFinite(asked_max) &&
+    Number.isInteger(asked_max * 2) &&
     (!entry.data || (asked_max >= cheapest && asked_max < dearest))
       ? asked_max
       : null;
   const fit = params.get("fit") === "1";
   const query = (params.get("q") ?? "").trim().toLowerCase();
+  // Actual is a column only once the gameweek is scored, so before then it
+  // isn't a sort either.
+  const scored = items.some((r) => r.actual_points !== null);
   const asked_sort = params.get("sort");
-  const sort = SORTS.find((k) => k === asked_sort) ?? "predicted_points";
+  const sort =
+    SORTS.find((k) => k === asked_sort && (scored || k !== "actual_points")) ?? "predicted_points";
   const ascending = params.get("dir") === "asc";
 
   // The link's parameters without those ignored above, so a control's change
@@ -215,7 +222,6 @@ function Entry({ gameweek }: { gameweek: number }) {
       // Ties by player id, as the log orders them, whichever way round.
       return a.player_id - b.player_id;
     });
-  const scored = items.some((r) => r.actual_points !== null);
   const top = Math.max(1, ...items.map((r) => r.predicted_points));
   // Who each player plays, once the fixtures are known. None at all means
   // the database has the log but no football data.
@@ -333,7 +339,7 @@ function Entry({ gameweek }: { gameweek: number }) {
                 type="button"
                 className="button button-ghost"
                 aria-expanded={filtersOpen}
-                aria-controls="filters"
+                aria-controls={filtersOpen ? "filters" : undefined}
                 onClick={() => setFiltersOpen(!filtersOpen)}
               >
                 Filters{filtering ? ` (${filtering})` : ""}
@@ -358,7 +364,9 @@ function Entry({ gameweek }: { gameweek: number }) {
                     max={dearest}
                     step={0.5}
                     value={maxPrice ?? dearest}
-                    aria-valuetext={maxPrice === null ? "Any price" : `Up to £${maxPrice}m`}
+                    aria-valuetext={
+                      maxPrice === null ? "Any price" : `Up to £${maxPrice.toFixed(1)}m`
+                    }
                     onChange={(e) =>
                       update("max", Number(e.target.value) >= dearest ? null : e.target.value)
                     }
@@ -485,7 +493,9 @@ function Entry({ gameweek }: { gameweek: number }) {
                     </td>
                     {sort === "value" && <td className="num">{value(r).toFixed(2)}</td>}
                     {scored && (
-                      // Mint where he scored what we predicted or more, coral where less.
+                      // Mint where he scored what we predicted or more, coral where
+                      // less: over or under, said in words too, for readers who
+                      // can't tell the colours apart.
                       <td
                         className={
                           r.actual_points === null
@@ -496,6 +506,13 @@ function Entry({ gameweek }: { gameweek: number }) {
                         }
                       >
                         {r.actual_points ?? "–"}
+                        {r.actual_points !== null && (
+                          <span className="sr-only">
+                            {r.actual_points >= r.predicted_points
+                              ? ", at or above our prediction"
+                              : ", below our prediction"}
+                          </span>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -523,7 +540,9 @@ function Entry({ gameweek }: { gameweek: number }) {
             Showing {Math.min(shown, rows.length)} of {rows.length} players
             {rows.length !== items.length ? ` (${items.length} in all)` : ""}. Minutes and points
             are what we expected for the whole gameweek.
-            {scored ? " Actual is in green where a player scored what we predicted or more." : ""}
+            {scored
+              ? " Actual is mint where a player scored what we predicted or more, and coral where he scored less. That is over or under, not whether the prediction was good."
+              : ""}
           </p>
         </>
       )}
