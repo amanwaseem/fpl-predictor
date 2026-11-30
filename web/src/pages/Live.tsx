@@ -12,6 +12,7 @@ import { formatLocal } from "../format";
 import { byPreference } from "../models";
 import { savedTeam } from "../remember";
 import { useTitle } from "../useTitle";
+import { playingGameweek } from "../week";
 
 type LiveData = Schemas["Live"];
 type Prediction = Schemas["Prediction"];
@@ -28,13 +29,7 @@ export function Live() {
 
   // The gameweek whose deadline has passed: in play, or the one just played.
   const s = status.data;
-  const gameweek = s
-    ? s.next_gameweek
-      ? s.next_gameweek > 1
-        ? s.next_gameweek - 1
-        : null
-      : s.latest_settled_gameweek
-    : null;
+  const gameweek = s ? playingGameweek(s) : null;
   const live = useLive(gameweek);
   const mine = useLive(team ? gameweek : null, team);
   const model = gameweek
@@ -103,7 +98,13 @@ export function Live() {
               predicted={predicted}
             />
           )}
-          <Everyone data={data} predicted={predicted} gameweek={gameweek} />
+          {entry.isError ? (
+            <Problem error={entry.error} />
+          ) : model && entry.isPending ? (
+            <Loading what="Reading our predictions" />
+          ) : (
+            <Everyone data={data} predicted={predicted} gameweek={gameweek} />
+          )}
         </>
       )}
     </div>
@@ -114,7 +115,12 @@ function kickoff(iso: string | null) {
   if (!iso) return { time: "TBC", day: "" };
   const d = new Date(iso);
   return {
-    time: d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    // The zone named, as everywhere on the site (formatLocal).
+    time: d.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }),
     day: d.toLocaleDateString("en-GB", { weekday: "short" }),
   };
 }
@@ -230,7 +236,10 @@ function YourTeam({
                 </span>
               </span>
               <span className="live-figures">
-                <span className="muted small">{who ? who.predicted_points.toFixed(1) : "–"}</span>
+                {/* Both doubled for the captain, as the total is. */}
+                <span className="muted small">
+                  {who ? (who.predicted_points * Math.max(1, p.multiplier)).toFixed(1) : "–"}
+                </span>
                 <strong>{(live?.total_points ?? 0) * Math.max(1, p.multiplier)}</strong>
               </span>
             </li>

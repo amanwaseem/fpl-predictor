@@ -137,7 +137,8 @@ export interface paths {
         /**
          * Get Live
          * @description Live points and match scores for a gameweek, from FPL, a minute old at most.
-         *     Provisional until FPL confirms them; official scoring waits for that.
+         *     Provisional until FPL confirms them; official scoring waits for that. With a
+         *     team, limited like the optimiser: each new team is a request to FPL.
          */
         get: operations["get_live_v1_live__gameweek__get"];
         put?: never;
@@ -1278,6 +1279,15 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

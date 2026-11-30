@@ -28,7 +28,7 @@ from datetime import UTC, datetime, timedelta
 
 import requests
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 
 from fpl.db.models import Fixture, PlayerFixtureStats, UpstreamResponse
@@ -48,34 +48,50 @@ def fetch(engine, path, max_age=CACHE_SECONDS):
     A 404 from FPL is the caller's (no such team, or no picks for that
     gameweek), and is raised as one, and kept like an answer; anything else
     that goes wrong upstream is a 502, since the request itself was fine.
+
+    One request to FPL per path at a time, across processes and machines: a
+    request that finds the answer stale takes a lock on the path, and those
+    behind it wait, then find the answer it stored. However many are watching
+    a live gameweek, FPL is asked once each `max_age` (#199).
     """
-    now = datetime.now(UTC)
     with engine.connect() as connection:
-        row = connection.execute(
-            select(
-                UpstreamResponse.status, UpstreamResponse.body, UpstreamResponse.fetched_at_utc
-            ).where(UpstreamResponse.path == path)
-        ).first()
-    if row is not None and now - row.fetched_at_utc < timedelta(seconds=max_age):
-        status, body = row.status, row.body
-    else:
-        status, body = _get(path)
+        row = _cached(connection, path, max_age)
+    if row is None:
         with engine.begin() as connection:
-            values = {"status": status, "body": body, "fetched_at_utc": now}
-            connection.execute(
-                insert(UpstreamResponse)
-                .values(path=path, **values)
-                .on_conflict_do_update(index_elements=["path"], set_=values)
-            )
-            # Kept small: anything older than a day will never be served again.
-            connection.execute(
-                delete(UpstreamResponse).where(
-                    UpstreamResponse.fetched_at_utc < now - timedelta(days=1)
+            connection.execute(select(func.pg_advisory_xact_lock(func.hashtext(path))))
+            row = _cached(connection, path, max_age)
+            if row is None:
+                now = datetime.now(UTC)
+                status, body = _get(path)
+                values = {"status": status, "body": body, "fetched_at_utc": now}
+                connection.execute(
+                    insert(UpstreamResponse)
+                    .values(path=path, **values)
+                    .on_conflict_do_update(index_elements=["path"], set_=values)
                 )
-            )
+                # Kept small: anything older than a day will never be served again.
+                connection.execute(
+                    delete(UpstreamResponse).where(
+                        UpstreamResponse.fetched_at_utc < now - timedelta(days=1)
+                    )
+                )
+                row = (status, body)
+    status, body = row
     if status == 404:
         raise HTTPException(404, f"The FPL API has nothing at {path}.")
     return body
+
+
+def _cached(connection, path, max_age):
+    """(status, body) for `path` if the cache has it under `max_age` seconds old."""
+    row = connection.execute(
+        select(
+            UpstreamResponse.status, UpstreamResponse.body, UpstreamResponse.fetched_at_utc
+        ).where(UpstreamResponse.path == path)
+    ).first()
+    if row is not None and datetime.now(UTC) - row.fetched_at_utc < timedelta(seconds=max_age):
+        return row.status, row.body
+    return None
 
 
 def _get(path):

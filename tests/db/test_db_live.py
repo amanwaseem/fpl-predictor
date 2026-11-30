@@ -1,11 +1,13 @@
 """GET /v1/live/{gw} against Postgres, with the FPL API replaced (#199)."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from sqlalchemy import insert, update
 
-from fpl.api import upstream
+from fpl.api import limits, upstream
 from fpl.db.models import Season, Team, UpstreamResponse
 from tests.api.test_live import FIXTURES, LIVE, picks
 from tests.db.test_db_api import SEASON, APICase
@@ -98,3 +100,27 @@ class TestLive(APICase):
     def test_fpl_failing_is_502(self):
         self.get_calls.side_effect = upstream.requests.ConnectionError()
         self.get("/v1/live/11", 502)
+
+    def test_requests_that_find_it_stale_together_ask_fpl_once(self):
+        """Single-flight: the rest wait on the path's lock, then read the answer."""
+        slow = self.fake_get
+
+        def fake_get(url, **kwargs):
+            time.sleep(0.3)
+            return slow(url, **kwargs)
+
+        self.get_calls.side_effect = fake_get
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            bodies = list(
+                pool.map(lambda _: upstream.fetch(self.engine, "event/11/live/", 60), range(4))
+            )
+        self.assertEqual(self.get_calls.call_count, 1)
+        self.assertTrue(all(body == LIVE for body in bodies))
+
+    def test_a_team_is_limited_like_the_optimiser(self):
+        with mock.patch.object(limits.team_window, "limit", (1, 60)):
+            limits.team_window.seen.clear()
+            self.get("/v1/live/11", team=42)
+            self.get("/v1/live/11", 429, team=42)
+            # Without a team, nothing is asked of FPL per client: not limited.
+            self.get("/v1/live/11")

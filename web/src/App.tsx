@@ -12,13 +12,17 @@ import { Optimise } from "./pages/Optimise";
 import { Player } from "./pages/Player";
 import { TrackRecord } from "./pages/TrackRecord";
 
+// A pulsing dot on Live while a gameweek is in play (#199). Its own component,
+// so the week's minute clock redraws the dot and not every page.
+function LiveDot() {
+  return useWeek().week?.kind === "live" ? <span className="pulse" aria-hidden="true" /> : null;
+}
+
 export function App() {
   // A new page starts at the top, as a link to another site would; Back and
   // Forward leave the browser to restore where the reader was.
   const { pathname } = useLocation();
   const navigation = useNavigationType();
-  // A pulsing dot on Live while a gameweek is in play (#199).
-  const playing = useWeek().week?.kind === "live";
   useEffect(() => {
     if (navigation !== "POP") window.scrollTo(0, 0);
   }, [pathname, navigation]);
@@ -37,7 +41,7 @@ export function App() {
             </NavLink>
             <NavLink to="/gameweeks">Predictions</NavLink>
             <NavLink to="/live">
-              {playing && <span className="pulse" aria-hidden="true" />}
+              <LiveDot />
               Live
             </NavLink>
             <NavLink to="/optimise">My team</NavLink>
