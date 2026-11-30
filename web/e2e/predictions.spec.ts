@@ -176,9 +176,12 @@ test("a player's page shows the model that was main that week, after a promotion
   await expect(page.getByRole("row", { name: /GW12\b/ })).toContainText("6.50");
 });
 
-test("an unknown player is the API's problem, worded as the API words it", async ({ page }) => {
+test("an unknown player, such as one in team news before the daily load, is not found yet", async ({
+  page,
+}) => {
   await page.goto("/players/9999");
-  await expect(page.getByRole("alert")).toContainText("No player 9999");
+  await expect(page.getByRole("heading", { name: "Player not found" })).toBeVisible();
+  await expect(page.getByText("New players arrive with the daily update.")).toBeVisible();
 });
 
 test("a gameweek or player that is not a number is not found, without asking the API", async ({

@@ -10,12 +10,20 @@ the league ("u") is not news for a manager. Most owned first, so the doubts
 that touch most teams lead.
 """
 
+from datetime import datetime
+
 from fastapi import HTTPException
 
 from fpl.db.load import POSITIONS
 
 # FPL's status codes for a player who may miss the next gameweek.
 DOUBTS = ("d", "i", "s", "n")
+
+
+def added(value):
+    """FPL's news timestamp, parsed here so a new format is a 502 like any
+    other change to the API's shape, not a 500 when the response is checked."""
+    return datetime.fromisoformat(value) if value else None
 
 
 def doubts(bootstrap):
@@ -32,11 +40,13 @@ def doubts(bootstrap):
                 "status": e["status"],
                 "chance_of_playing": e.get("chance_of_playing_next_round"),
                 "news": e.get("news") or "",
-                "news_added_utc": e.get("news_added"),
+                "news_added_utc": added(e.get("news_added")),
                 "selected_by_percent": float(e.get("selected_by_percent") or 0),
             }
             for e in bootstrap["elements"]
-            if e.get("status") in DOUBTS
+            # Players only: FPL has listed managers too (element_type 5, in
+            # 2024/25), which fpl.db.load skips the same way.
+            if e.get("status") in DOUBTS and e.get("element_type") in POSITIONS
         ]
     # The API's schema has changed: the request was fine, FPL's answer wasn't.
     except (KeyError, TypeError, ValueError):

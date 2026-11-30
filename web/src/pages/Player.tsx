@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, unwrap, type Schemas } from "../api/client";
+import { api, ApiError, unwrap, type Schemas } from "../api/client";
 import { POSITION_NAMES, useModels } from "../api/queries";
 import { ClubBadge, Loading, PlayerPhoto } from "../components/bits";
 import { useTitle } from "../useTitle";
@@ -33,6 +33,17 @@ function PlayerPage({ playerId }: { playerId: number }) {
     return (
       <div className="wrap page">
         <Loading />
+      </div>
+    );
+  // Team news is FPL's live list, and the database loads once a day: a
+  // player FPL added since then has no page yet.
+  if (player.isError && player.error instanceof ApiError && player.error.status === 404)
+    return (
+      <div className="wrap page">
+        <h1>Player not found</h1>
+        <p className="muted">
+          We don&rsquo;t have this player yet. New players arrive with the daily update.
+        </p>
       </div>
     );
   if (player.isError)

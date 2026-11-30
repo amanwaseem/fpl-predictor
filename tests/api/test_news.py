@@ -61,3 +61,17 @@ class TestDoubts(unittest.TestCase):
             with self.subTest(bootstrap=broken), self.assertRaises(HTTPException) as caught:
                 news.doubts(broken)
             self.assertEqual(caught.exception.status_code, 502)
+
+    def test_managers_are_not_players(self):
+        """FPL has listed managers (element_type 5); they aren't team news."""
+        found = news.doubts(bootstrap(element(2, "i", 0), element(3, "i", 0, element_type=5)))
+        self.assertEqual([i["player_id"] for i in found], [2])
+
+    def test_the_news_time_is_parsed_and_a_new_format_is_a_502(self):
+        (row,) = news.doubts(bootstrap(element(2, "d", 75)))
+        self.assertEqual(row["news_added_utc"].isoformat(), "2026-11-20T15:30:12.123456+00:00")
+        (row,) = news.doubts(bootstrap(element(2, "d", 75, news_added=None)))
+        self.assertIsNone(row["news_added_utc"])
+        with self.assertRaises(HTTPException) as caught:
+            news.doubts(bootstrap(element(2, "d", 75, news_added="yesterday")))
+        self.assertEqual(caught.exception.status_code, 502)
