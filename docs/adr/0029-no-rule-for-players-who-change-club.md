@@ -1,7 +1,7 @@
 # 0029. No rule for players who change club mid-season, for now
 
 - **Status:** Accepted
-- **Date:** 2026-11-23
+- **Date:** 2026-11-30 (measured 2026-11-23)
 - **Issues:** #190, #8, #11
 - **Supersedes:** [0013](0013-players-who-change-club-mid-season.md)
 
@@ -27,7 +27,10 @@ on the seasons before it (rolling origin, 2018/19–2025/26: 40 movers), and
 again on every other season (2016/17–2025/26: 59 movers; this trains on later
 seasons, which can teach league-wide trends but never the player's own rows).
 The two agree. Intervals are 95%, from a bootstrap over players. The figures
-below are the second run.
+below are the second run. Measured with exploratory scripts in
+`scratch/movers/` (gitignored, as for `reports/bias-2026-27.md`), against the
+local database's ten archive seasons; the definitions above are what a rerun
+has to match.
 
 | | MAE | Bias (predicted − actual) | Minutes bias |
 |---|---|---|---|
@@ -67,9 +70,13 @@ ratings credit each player's xG to the club he played for in that fixture
   five or six players a window, which over a season is noise against any
   model's weekly error. A new logged version would start a new record (0005,
   0020) for that alone. To build it: in the live entry a mover is a player
-  whose history has a fixture played for a club other than the snapshot's
-  (`was_home` against the fixture's sides); in training, a player with a
-  second spell in `player_clubs`. Score (c) again held out when it is built.
+  with a history row where the club he played for, `_club(row, fixture)` in
+  `fpl/models/teams.py`, is not his club in the snapshot. Not whether the
+  snapshot's club took part in the fixture: a mover who faced his new club
+  for his old one would be missed. In training, a mover is a player with a
+  second spell in `player_clubs`. The live path has no spells today
+  (`season_data` in `fpl/models/gbm.py` gives every player one club for the
+  season). Score (c) again held out when it is built.
 - **baseline-v1 is unchanged**, as a frozen logged model, and so is
   form-fixture-v1, retired after GW12 (#211).
 
@@ -82,8 +89,8 @@ ratings credit each player's xG to the club he played for in that fixture
 
 ## Revisit if
 
-- The logged movers of 2026/27 miss by more than the archive's movers did:
-  rows in the six gameweeks after a move, beyond the interval above.
+- gbm-v1's MAE on the 2026/27 movers, over their six gameweeks from the
+  move, is above 1.851, the top of the archive movers' interval.
 - A new gbm version is built: it takes (c).
 - Before summer 2027. Moves in the first gameweeks were not measured. They
   carry a whole season's prior from the old club, which is where (c) should
