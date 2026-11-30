@@ -235,8 +235,8 @@
           "spearman": 0.5023
         }
       },
-      "retired_after": null,
-      "role": "main",
+      "retired_after": 12,
+      "role": "retired",
       "xi": {
         "captured": 292,
         "captured_share": 0.3692,
@@ -330,7 +330,7 @@
         }
       },
       "retired_after": null,
-      "role": "challenger",
+      "role": "main",
       "xi": {
         "captured": 209,
         "captured_share": 0.3936,
