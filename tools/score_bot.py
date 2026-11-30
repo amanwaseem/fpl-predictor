@@ -27,7 +27,7 @@ gameweek to start is settled too. That last condition is what keeps the
 actuals snapshot between gameweeks: a snapshot mid-gameweek has zeroed rows for
 fixtures not yet played (CLAUDE.md). It skips, rather than acts, when:
 
-- a score-bot PR is open: the workflow arms its auto-merge;
+- a scoring-bot PR is open: the workflow arms its auto-merge;
 - an open PR already changes the season's scores/, whoever opened it;
 - an open PR adds an entry for a gameweek about to be scored, such as one
   waiting to be accepted late (ADR 0026): scored once it merges or closes.
@@ -74,9 +74,15 @@ README = "README.md"
 TITLE = "Score workflow"
 
 
+# Not "score-bot/": the branch "score-bot" (#163) is kept, like every branch, and
+# git can't create refs under a name that is itself a branch. GW11's first
+# score push was rejected for it ("directory file conflict").
+PREFIX = "scoring-bot/"
+
+
 def bot_branch(season, gameweek):
     """The branch the workflow scores on: named by season and newest gameweek."""
-    return f"score-bot/{season}-gw{gameweek:02d}"
+    return f"{PREFIX}{season}-gw{gameweek:02d}"
 
 
 def settled(event):
@@ -177,7 +183,7 @@ def decide(bootstrap, prs, branches, now, root="."):
         if pr.get("state") != "OPEN":
             continue
         paths = [f.get("path", "") for f in pr.get("files") or []]
-        if str(pr.get("headRefName", "")).startswith("score-bot/"):
+        if str(pr.get("headRefName", "")).startswith(PREFIX):
             age = hours_open(pr, now)
             if age > STUCK_HOURS:
                 return result(

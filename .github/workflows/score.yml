@@ -256,7 +256,7 @@ jobs:
         run: |
           failed=0
           for n in $(gh pr list --state open --json number,headRefName,autoMergeRequest -q \
-              '.[] | select((.headRefName | startswith("score-bot/")) and .autoMergeRequest == null) | .number'); do
+              '.[] | select((.headRefName | startswith("scoring-bot/")) and .autoMergeRequest == null) | .number'); do
             for attempt in 1 2 3; do
               GH_TOKEN="$BOT_TOKEN" gh pr merge "$n" --auto --rebase && continue 2
               echo "Attempt $attempt on #$n failed; retrying."; sleep $((attempt * 20))
