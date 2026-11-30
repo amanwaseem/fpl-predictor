@@ -37,6 +37,16 @@ reports blocks every PR.
 - Entry PRs carry no Python, so lint cannot fail them; on deadline day a red
   `ci` points at the tests or rule 1.
 
+## Amended 2026-11-30 (#216)
+
+Entries and scores are now made by workflows on Linux (ADR 0024, 0027), and
+macOS is where people run the commands. On 2026-11-30 GitHub had no macOS
+arm64 capacity: `test (macos-latest)` was cancelled before its first step, and
+`ci` blocked every merge, the self-merging score and entry PRs included. The
+macOS tests are now their own job, `test-macos`, and `ci` forgives it when it
+was cancelled **without running a step** (checked through the jobs API). Any
+other result that isn't success, on any job, still fails `ci`.
+
 ## Revisit if
 
 GitHub's rulesets gain a way to require "all checks from this workflow", making

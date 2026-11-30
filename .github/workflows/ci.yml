@@ -3,7 +3,7 @@
 #
 # Branch protection requires one check, `ci`, which passes only when every
 # other job did. Jobs can be added or renamed here without touching the
-# repository settings — and the matrix's per-OS names never have to be listed
+# repository settings — and the per-OS test jobs never have to be listed
 # there one by one.
 name: CI
 
@@ -75,10 +75,11 @@ jobs:
           coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
   # The same steps on macOS. Its own job, not a matrix leg, so the ci gate can
-  # tell its result apart: GitHub's macOS runners sometimes have no capacity
-  # for hours and cancel the job before it starts (2026-11-30). A cancelled
-  # macOS job doesn't hold up ci, so score and entry PRs still merge
-  # themselves; a failed one does.
+  # tell its result apart: GitHub's macOS runners sometimes have no capacity,
+  # and after about 15 minutes in the queue the job is cancelled before any
+  # step runs (#216). ci forgives exactly that, so score and entry PRs still
+  # merge themselves, about 15 minutes late. A macOS job that started and then
+  # failed, timed out or was cancelled still fails ci.
   test-macos:
     name: test (macos-latest)
     runs-on: macos-latest
@@ -124,7 +125,7 @@ jobs:
 
   # The schema against a real Postgres: migrations up and down, models matching
   # them, and the constraints (#77). A job of its own because service
-  # containers run only on Linux, and the test matrix includes macOS, where
+  # containers run only on Linux, and the tests also run on macOS, where
   # tests/db/test_db.py skips.
   db:
     runs-on: ubuntu-latest
@@ -274,18 +275,31 @@ jobs:
     needs: [lint, test, test-macos, log-immutable, db, image, web]
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read     # the macOS job's steps, below
     steps:
       - name: Every job passed
         env:
           NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # A cancelled macOS job is forgiven only if it never ran a step: no
+          # runner took it (#216). One that started was a real run.
+          unstarted=false
           if [ "$(echo "$NEEDS" | jq -r '."test-macos".result')" = "cancelled" ]; then
-            echo "::warning::test (macos-latest) was cancelled, probably for want of a runner; Linux ran the suite."
+            steps=$(gh api --paginate "$JOBS" \
+              -q '.jobs[] | select(.name == "test (macos-latest)") | .steps | length')
+            if [ "$steps" = "0" ]; then
+              unstarted=true
+              echo "::warning::test (macos-latest) never got a runner, so only Linux ran the suite."
+            fi
           fi
-          failed=$(echo "$NEEDS" | jq -r 'to_entries[]
+          failed=$(echo "$NEEDS" | jq -r --argjson unstarted "$unstarted" 'to_entries[]
             | select(.value.result != "success")
-            | select(.key != "test-macos" or .value.result != "cancelled")
+            | select(.key != "test-macos" or ($unstarted | not))
             | .key')
           [ -z "$failed" ] || { echo "did not succeed: $failed"; exit 1; }
 
