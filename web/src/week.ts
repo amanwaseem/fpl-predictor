@@ -12,9 +12,13 @@ export const ENTRY_WINDOW_HOURS = 30;
 // from the daily ingest, too late to end it sooner.
 const PLAY_HOURS = 2.5;
 const HOUR = 3_600_000;
+// Gameweeks in a Premier League season.
+export const GAMEWEEKS = 38;
 
 export type WeekState =
   | { kind: "live"; gameweek: number }
+  // Its deadline has passed and its first match hasn't kicked off.
+  | { kind: "kickoff"; gameweek: number; kickoff: string }
   | { kind: "predictions"; gameweek: number; deadline: string }
   | {
       kind: "between";
@@ -26,15 +30,24 @@ export type WeekState =
       arrives: string | null;
     };
 
-// `fixtures` are the fixtures of the gameweek before the next one: the one in
-// play, if any is.
+// The gameweek whose deadline passed last: the one in play, if any is. After
+// the season's last deadline there is no next gameweek, so it is the one after
+// the last settled, up to the season's last.
+export function playingGameweek(status: Schemas["Status"]): number | null {
+  const next = status.next_gameweek;
+  if (next) return next > 1 ? next - 1 : null;
+  const settled = status.latest_settled_gameweek;
+  return settled ? Math.min(settled + 1, GAMEWEEKS) : null;
+}
+
+// `fixtures` are playingGameweek's fixtures.
 export function weekState(
   status: Schemas["Status"],
   fixtures: Fixture[] | undefined,
   now: Date,
 ): WeekState {
   const next = status.next_gameweek;
-  const last = next ? (next > 1 ? next - 1 : null) : status.latest_settled_gameweek;
+  const last = playingGameweek(status);
   const kickoffs = (fixtures ?? [])
     .map((f) => (f.kickoff_utc ? Date.parse(f.kickoff_utc) : NaN))
     .filter((t) => !Number.isNaN(t));
@@ -47,6 +60,13 @@ export function weekState(
     now.getTime() < Math.max(...kickoffs) + PLAY_HOURS * HOUR
   )
     return { kind: "live", gameweek: last };
+  // Not "how it went" before it has been played.
+  if (last && kickoffs.length && !allFinished && Math.min(...kickoffs) > now.getTime())
+    return {
+      kind: "kickoff",
+      gameweek: last,
+      kickoff: new Date(Math.min(...kickoffs)).toISOString(),
+    };
 
   const deadline = status.next_deadline_utc;
   const ahead = !!deadline && Date.parse(deadline) > now.getTime();

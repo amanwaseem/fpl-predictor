@@ -86,6 +86,55 @@ test("between gameweeks, the page says when predictions arrive", async ({ page }
   await expect(filled(page)).toHaveText("See how GW11 went");
 });
 
+test("between a deadline and the first kick-off, the page doesn't ask how it went", async ({
+  page,
+}) => {
+  await stubWeek(page, { entries: [], deadlineIn: 150, kickoffAgo: -18 });
+  await page.goto("/");
+  await expect(page.locator(".kicker")).toHaveText("Gameweek 11 kicks off soon");
+  await expect(filled(page)).toHaveText("See GW11 predictions");
+});
+
+test("after the season's last deadline, its last gameweek can still be live", async ({ page }) => {
+  await stubWeek(page, { entries: [], deadlineIn: 100, kickoffAgo: 1 });
+  const status = await (await page.request.get("/v1/status")).json();
+  await page.route("**/v1/status", (route) =>
+    route.fulfill({
+      json: {
+        ...status,
+        next_gameweek: null,
+        next_deadline_utc: null,
+        next_gameweek_entries: [],
+        latest_settled_gameweek: 37,
+      },
+    }),
+  );
+  await page.route("**/v1/gameweeks/38", (route) =>
+    route.fulfill({
+      json: {
+        gameweek: 38,
+        deadline_utc: iso(-3),
+        finished: false,
+        data_checked: false,
+        models_logged: [],
+        fixtures: [
+          {
+            fixture_id: 1,
+            kickoff_utc: iso(-1),
+            home: "ARS",
+            away: "CHE",
+            home_score: null,
+            away_score: null,
+            finished: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".kicker")).toHaveText("Gameweek 38 is live");
+});
+
 test("a first visit gets three places to start", async ({ page }) => {
   await page.goto("/");
   const start = page.getByRole("region", { name: "Where to start" });
@@ -183,4 +232,5 @@ test("top picks show who each player plays", async ({ page, request }) => {
   );
   await page.goto("/");
   await expect(page.locator(".pick-list .opponent").first()).toHaveText("XYZ (H)");
+  await expect(page.locator(".pick-list .pos").first()).toHaveText(/^£\d+\.\dm$/);
 });

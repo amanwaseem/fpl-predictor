@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, unwrap, type Schemas } from "../api/client";
 import {
@@ -18,7 +18,7 @@ import { formatLocal, signed } from "../format";
 import { byPreference, liveModels } from "../models";
 import { savedTeam } from "../remember";
 import { useTitle } from "../useTitle";
-import { weekState, type WeekState } from "../week";
+import { playingGameweek, weekState, type WeekState } from "../week";
 
 type Row = Schemas["Prediction"];
 type News = Schemas["PlayerNews"];
@@ -36,13 +36,18 @@ export function Home() {
   useTitle(null);
   // Read once, so the page does not change under the reader.
   const [team] = useState(() => savedTeam()?.team ?? null);
-  const [now] = useState(() => new Date());
+  // The clock moves, so a page left open turns live at kick-off, and reads
+  // the status the countdown refetches at the deadline against the time now.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
   const status = useStatus();
   const models = useModels();
 
-  // The gameweek before the next one is the one that may be in play.
-  const next = status.data?.next_gameweek;
-  const current = useGameweek(next && next > 1 ? next - 1 : null);
+  // The gameweek whose deadline passed last is the one that may be in play.
+  const current = useGameweek(status.data ? playingGameweek(status.data) : null);
   const week = status.data ? weekState(status.data, current.data?.fixtures, now) : null;
 
   // The newest gameweek with an entry, and the main model's entry for it.
@@ -114,6 +119,8 @@ function Kicker({ week }: { week: WeekState | null }) {
     );
   if (week.kind === "predictions")
     return <p className="kicker">Gameweek {week.gameweek} predictions are out</p>;
+  if (week.kind === "kickoff")
+    return <p className="kicker">Gameweek {week.gameweek} kicks off soon</p>;
   return <p className="kicker">{week.next ? `Before gameweek ${week.next}` : "Between seasons"}</p>;
 }
 
@@ -125,6 +132,10 @@ function WeekLine({ week }: { week: WeekState }) {
   let other: { to: string; label: string } | null = null;
   if (week.kind === "live") {
     sentence = `Gameweek ${week.gameweek} is live. Our predictions were published before the deadline.`;
+    action = { to: `/gameweeks/${week.gameweek}`, label: `See GW${week.gameweek} predictions` };
+    other = { to: "/optimise", label: "My team" };
+  } else if (week.kind === "kickoff") {
+    sentence = `The GW${week.gameweek} deadline has passed, and the first match kicks off ${formatLocal(week.kickoff)}. Our predictions were published before the deadline.`;
     action = { to: `/gameweeks/${week.gameweek}`, label: `See GW${week.gameweek} predictions` };
     other = { to: "/optimise", label: "My team" };
   } else if (week.kind === "predictions") {
@@ -319,6 +330,7 @@ function TopPicks({ gameweek, model }: { gameweek: number; model: string }) {
                       </Link>
                       <span className="player-meta">
                         <ClubBadge team={r.team} />
+                        <span className="pos">£{r.price.toFixed(1)}m</span>
                         {/* None at all: the database has the log but no football data. */}
                         {!!fixtures?.length && (
                           <span className="opponent">{opponentText(fixtures, r.team)}</span>

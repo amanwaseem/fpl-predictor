@@ -884,10 +884,18 @@ a.player-name:hover {
   font-size: 1.6rem;
   color: var(--accent);
 }
+/* The strip is drawn, not a border-image, which would take the card's border
+   and rounded corners with it. */
 .door {
-  border-top: 4px solid transparent;
-  border-image: linear-gradient(90deg, var(--accent), var(--good)) 1;
-  border-image-width: 4px 0 0 0;
+  position: relative;
+  overflow: hidden;
+}
+.door::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--good));
 }
 .door h3 {
   margin: 0 0 0.25rem;
