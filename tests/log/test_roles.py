@@ -103,7 +103,7 @@ class TestARetiredRecord(unittest.TestCase):
         with mock.patch.dict(roles.RETIRED, {"old-v1": retired(role="main")}):
             self.assertEqual(roles.retired_from("old-v1", SEASON), roles.MAIN)
             self.assertIsNone(roles.retired_from("old-v1", "2027/28"))
-        self.assertIsNone(roles.retired_from("form-fixture-v1", SEASON))
+        self.assertEqual(roles.retired_from("form-fixture-v1", SEASON), roles.MAIN)
 
     def test_an_entry_after_a_retirement_contradicts_it(self):
         with mock.patch.dict(roles.RETIRED, {"old-v1": retired()}):
