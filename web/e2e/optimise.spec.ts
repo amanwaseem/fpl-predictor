@@ -335,7 +335,57 @@ test("between deadlines, no stale advice: when the next comes instead", async ({
   });
   await page.goto("/optimise?team=321");
   await expect(page.getByRole("heading", { name: /^GW12 advice arrives/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /See how gameweek 11 is going/ })).toBeVisible();
+  // CI's database has no fixtures, so GW11 isn't in play: it went.
+  await expect(page.getByRole("link", { name: /See how gameweek 11 went/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Pick the best squad/ })).toBeDisabled();
   expect(asked).toBe(0);
+});
+
+test("advice for a deadline that has passed says so, whatever the status says", async ({
+  page,
+}) => {
+  // The status still says GW12's predictions are out (stubPredictionsOut),
+  // as a page left open across the deadline would.
+  await page.route("**/v1/entries/321/advice*", (route) =>
+    route.fulfill({
+      json: {
+        fpl_team_id: 321,
+        season: "2026/27",
+        gameweek: 12,
+        model_version: "baseline-v1",
+        deadline_utc: new Date(Date.now() - 3_600_000).toISOString(),
+        deadline_passed: true,
+        picks_gameweek: 11,
+        cached: false,
+        estimates: { selling_prices: "", free_transfers: "" },
+        squad: { xi: [], bench: [] },
+        plan: null,
+      },
+    }),
+  );
+  await page.goto("/optimise?team=321");
+  await expect(
+    page.getByRole("heading", { name: "The gameweek 12 deadline has passed" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /advice arrives/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Your advice for gameweek/ })).toHaveCount(0);
+});
+
+test("when no hits leaves no legal transfer, the reader can allow them again", async ({ page }) => {
+  await page.route("**/v1/entries/321/advice*", (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      json: {
+        type: "about:blank",
+        title: "Unprocessable Entity",
+        status: 422,
+        detail:
+          "the squad has 4 from CX, over the 3-per-club cap. ... Allow hits, or keep the squad this week.",
+      },
+    }),
+  );
+  await page.goto("/optimise?team=321&hits=0");
+  await page.getByRole("button", { name: "Allow hits and ask again" }).click();
+  await expect(page).not.toHaveURL(/hits=0/);
 });

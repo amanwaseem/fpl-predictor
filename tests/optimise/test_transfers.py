@@ -322,6 +322,14 @@ class TestOverTheClubCap(unittest.TestCase):
         self.assertIn("4 from CX", str(raised.exception))
         self.assertIn("Keep the squad", str(raised.exception))
 
+    def test_when_no_hits_leaves_no_fix_the_hit_limit_is_named(self):
+        """#198: with no free transfer and no hits, no transfer is allowed at all."""
+        pool = self.squad + [player(100, "DEF", 3.0)]
+        with self.assertRaises(ValueError) as raised:
+            best_transfers(pool, self.current, 0.0, 0, max_hits=0)
+        self.assertIn("within 0 free and 0 hits", str(raised.exception))
+        self.assertIn("Allow hits", str(raised.exception))
+
 
 class TestWhatTheGainCounts(unittest.TestCase):
     def test_a_bench_only_upgrade_gains_nothing_in_the_xi(self):

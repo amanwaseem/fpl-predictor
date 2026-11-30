@@ -598,10 +598,17 @@ def best_transfers(
         if not over_cap:
             raise
         names = ", ".join(f"{count} from {club}" for club, count in over_cap.items())
+        # With hits capped, the cap on hits may be what leaves no way within it.
+        within = (
+            f"affordable set of transfers within {free_transfers} free and "
+            f"{max_hits} hit{'' if max_hits == 1 else 's'} does. Allow hits, or keep "
+            "the squad this week."
+            if max_hits is not None
+            else "affordable set of transfers does. Keep the squad this week."
+        )
         raise ValueError(
             f"the squad has {names}, over the {MAX_PER_CLUB}-per-club cap. FPL lets it be "
-            "kept as it is, but any transfer must bring it within the cap, and no "
-            "affordable set of transfers does. Keep the squad this week."
+            "kept as it is, but any transfer must bring it within the cap, and no " + within
         ) from None
     result = build_squad(squad, starters, captain, cost, budget / 10, current)
 
