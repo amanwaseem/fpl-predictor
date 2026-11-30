@@ -13,8 +13,8 @@ until there was evidence. The past-season archive (0018) is that evidence:
 104 moves in the January window (a new club from GW17–26) over 2016/17–2025/26,
 about ten a season.
 
-The question was measured held out on gbm-v1, the challenger expected to
-become the main model, with baseline-v1 as the yardstick. It was not measured
+The question was measured held out on gbm-v1, then the challenger and the
+main model from GW13 (#211), with baseline-v1 as the yardstick. It was not measured
 on form-fixture-v1: its rule (b), re-reading the attacking rate against the
 old club's attack, would be a new version of a model that is stepping down,
 and the backtest replays only the live season.
@@ -70,7 +70,8 @@ ratings credit each player's xG to the club he played for in that fixture
   whose history has a fixture played for a club other than the snapshot's
   (`was_home` against the fixture's sides); in training, a player with a
   second spell in `player_clubs`. Score (c) again held out when it is built.
-- **baseline-v1 and form-fixture-v1 are unchanged**, as frozen logged models.
+- **baseline-v1 is unchanged**, as a frozen logged model, and so is
+  form-fixture-v1, retired after GW12 (#211).
 
 ## Consequences
 
