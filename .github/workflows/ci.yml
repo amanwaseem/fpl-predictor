@@ -280,11 +280,12 @@ jobs:
       contents: read
       actions: read     # the macOS job's steps, below
     steps:
-      # For the gate's script; on a PR, full history, since the on-time check
-      # below reads the base branch's log.
+      # For the gate's script, and full history for the on-time check below,
+      # which reads the base branch's log. Not shallow on pushes by an
+      # `&& 0 || 1` expression: 0 is falsy there, so that is always 1 (#226).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          fetch-depth: 0
 
       # Every job must pass; a macOS job no runner took is forgiven, judged by
       # its steps, not by the word GitHub uses for it (#216, #226).
