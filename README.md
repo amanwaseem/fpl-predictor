@@ -151,7 +151,7 @@ Everything runs on GitHub Actions:
 | Workflow | When | What it does |
 |---|---|---|
 | `entry` | Hourly, acting in the window before each deadline | Snapshots the API, makes every model's entry, verifies it, and opens a PR that merges itself once CI passes |
-| `ingest` | Twice a day | Snapshots the API and loads it into production, so results reach the site |
+| `ingest` | Every six hours | Snapshots the API and loads it into production, so results reach the site |
 | `ci` | Every pull request, and every push to `main` | Lint, types, the tests on Linux and macOS, the database and API fuzzing, the image, the site's end-to-end tests, and the log's immutability |
 | `deploy` | When `ci` passes on a push to `main` | Migrates, projects the log, deploys to Fly.io and smoke-tests the live URL |
 | `deadline` | Hourly | Warns when a deadline is near with no entry |
@@ -167,7 +167,7 @@ Everything runs on GitHub Actions:
 | Data | PostgreSQL with SQLAlchemy and Alembic; ten past seasons (~254,000 player-fixture rows) as training data |
 | API | FastAPI, with an OpenAPI contract fuzzed in CI by schemathesis |
 | Website | React, TypeScript and Vite, served by the API |
-| Infrastructure | Docker, Fly.io, Neon Postgres, GitHub Actions for CI, deploys, daily ingest and the weekly entry |
+| Infrastructure | Docker, Fly.io, Neon Postgres, GitHub Actions for CI, deploys, the data ingest and the weekly entry |
 
 ## Quickstart
 

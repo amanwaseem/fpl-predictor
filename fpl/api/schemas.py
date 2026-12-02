@@ -196,7 +196,7 @@ class Status(BaseModel):
     """How fresh production's data is, for the uptime check and the dashboard (#86)."""
 
     season: str
-    # When the daily ingest (#93) last compared FPL with the database, and how
+    # When the ingest (#93) last compared FPL with the database, and how
     # long ago: the data is current as of then. A day and a bit at most.
     last_checked_utc: datetime | None
     checked_age_seconds: float | None

@@ -37,8 +37,8 @@ from fpl.ingest.fetch import get
 
 URL = "https://fpl-predictor-aman.fly.dev"
 TIMEOUT = 60
-# The ingest is scheduled twice a day (#229); a day and a quarter allows for
-# GitHub starting it late, or dropping a run.
+# The ingest is scheduled every six hours (#229); a day and a quarter allows
+# for GitHub dropping a run and starting the next one late.
 STALE_HOURS = 30
 
 

@@ -9,7 +9,7 @@ import type { Fixture } from "./fixtures";
 export const ENTRY_WINDOW_HOURS = 30;
 // A gameweek is taken to be in play until this long after its last kick-off:
 // long enough for stoppage time and a late start. The finished flags come
-// from the daily ingest, too late to end it sooner.
+// from the ingest, too late to end it sooner.
 const PLAY_HOURS = 2.5;
 const HOUR = 3_600_000;
 // Gameweeks in a Premier League season.
