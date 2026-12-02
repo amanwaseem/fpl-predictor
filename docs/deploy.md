@@ -78,8 +78,8 @@ From then on, every green CI run on `main` deploys.
 
 Snapshots are not in git, so the deploy cannot load them. Fixtures, players and
 which gameweeks have settled (which the scorecard needs to show missed weeks)
-are loaded by the Ingest workflow (`.github/workflows/ingest.yml`) every day at
-05:41 UTC, with the same `production` secret. It first compares a bootstrap-only
+are loaded by the Ingest workflow (`.github/workflows/ingest.yml`) every six hours
+(05:41, 11:41, 17:41 and 23:41 UTC), with the same `production` secret. It first compares a bootstrap-only
 snapshot with the database (`fpl-stale`), and takes the full snapshot and loads
 it only when something differs. To catch up straight away, run **Actions →
 Ingest → Run workflow**; tick **force** to load even when nothing differs.

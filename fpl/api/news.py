@@ -1,6 +1,6 @@
 """Team news from the FPL API: who may miss the next gameweek (#196).
 
-The database loads a snapshot once a day, but FPL updates news through the
+The database loads a snapshot every few hours, but FPL updates news through the
 day, and a doubt is only worth showing while it is current. So this reads
 bootstrap-static through the API's cache (fpl.api.upstream.fetch), as the
 advice route reads a manager's squad, rather than keeping news in Postgres.

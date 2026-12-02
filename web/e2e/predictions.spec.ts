@@ -329,12 +329,12 @@ test("a player's page shows his price, news, this week and next five matches", a
   await expect(page.getByRole("region", { name: "Season so far" })).toContainText("9");
 });
 
-test("an unknown player, such as one in team news before the daily load, is not found yet", async ({
+test("an unknown player, such as one in team news before the next load, is not found yet", async ({
   page,
 }) => {
   await page.goto("/players/9999");
   await expect(page.getByRole("heading", { name: "Player not found" })).toBeVisible();
-  await expect(page.getByText("New players arrive with the daily update.")).toBeVisible();
+  await expect(page.getByText("New players arrive with the next data update.")).toBeVisible();
 });
 
 test("a gameweek or player that is not a number is not found, without asking the API", async ({

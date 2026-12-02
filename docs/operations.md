@@ -43,7 +43,7 @@ reason to look, not a page at 3am.
 | | Objective | Measured by |
 |---|---|---|
 | **Availability** | 99% of hourly `/healthz` checks answer 200 within 60 s, a cold start included | Uptime workflow history |
-| **Data freshness** | The ingest checks FPL within every 30 hours (it is scheduled twice a day, with room for GitHub to start one late or drop it, #229), so a settled gameweek's results reach production the day FPL settles them | Uptime workflow history: a run fails when the last check is over 30 hours old |
+| **Data freshness** | The ingest checks FPL within every 30 hours (it is scheduled every six hours, with room for GitHub to drop a run and start the next one late, #229), so a settled gameweek's results reach production the day FPL settles them | Uptime workflow history: a run fails when the last check is over 30 hours old |
 | **Entries** | Every logged model's entry merged at least 2 hours before each deadline | The deadline watchdog |
 | **Latency** | Reads under a second on a warm machine; the optimiser stops at its 10-second limit by construction | Spot checks, not a monthly figure: `duration_ms` in the logs, and the load test in [development.md](development.md) |
 
@@ -70,7 +70,7 @@ Start with the failing workflow's summary, which says what failed. Then:
 
 ### STALE: the data is not fresh
 
-1. Actions → Ingest: did the 05:41 UTC run fail, or not run at all? GitHub
+1. Actions → Ingest: did the latest scheduled run fail, or not run at all? GitHub
    disables schedules after 60 quiet days (deploy.md, step 5).
 2. Run it by hand: Actions → Ingest → Run workflow (tick **force** to load
    even if it thinks nothing changed).

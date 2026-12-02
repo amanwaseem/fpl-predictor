@@ -418,8 +418,8 @@ def upcoming(connection, season, player_id):
         .where(
             Fixture.season == season,
             or_(Fixture.team_h == club, Fixture.team_a == club),
-            # By the clock, not the finished flag: the daily ingest sets that
-            # up to a day late. A postponed match has no kick-off until it is
+            # By the clock, not the finished flag: the ingest sets that
+            # hours late. A postponed match has no kick-off until it is
             # rearranged.
             Fixture.kickoff_utc > func.now(),
         )

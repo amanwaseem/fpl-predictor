@@ -5,11 +5,16 @@ standard library, and these are properties of the file, not of a parse of it.
 """
 
 import re
+import sys
 import tomllib
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import check_uptime  # noqa: E402
+
 WORKFLOW = (ROOT / ".github" / "workflows" / "ingest.yml").read_text()
 SCRIPTS = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
 
@@ -34,15 +39,20 @@ class TestIngestWorkflow(unittest.TestCase):
         self.assertRegex(WORKFLOW, r'cron: "[^"]+"')
         self.assertIn("workflow_dispatch:", WORKFLOW)
 
-    def test_one_dropped_run_leaves_the_freshness_check_green(self):
-        """GitHub starts scheduled runs hours late or not at all (#229).
+    def test_a_dropped_run_and_a_late_one_keep_the_freshness_check_green(self):
+        """GitHub starts scheduled runs hours late, or not at all (#229).
 
-        Once a day, one dropped or late run broke the uptime check's
-        STALE_HOURS (30). Twice a day, that takes two in a row.
+        The worst case allowed for: a run on time, the next one dropped, and
+        the one after starting `latest_start` hours late. The uptime check must
+        still find the last look at FPL within its STALE_HOURS.
         """
-        hours = re.search(r'cron: "\d+ ([\d,]+) \* \* \*"', WORKFLOW)
-        assert hours is not None, "the ingest's schedule is not 'M H[,H] * * *'"
-        self.assertGreaterEqual(len(hours.group(1).split(",")), 2)
+        latest_start = 18  # the latest GitHub has started it, 2026-12-01
+        found = re.search(r'cron: "\d+ ([\d,]+) \* \* \*"', WORKFLOW)
+        assert found is not None, "the ingest's schedule is not 'M H[,H...] * * *'"
+        hours = sorted(int(h) for h in found.group(1).split(","))
+        slots = hours + [h + 24 for h in hours] + [h + 48 for h in hours]
+        worst = max(slots[i + 2] - slots[i] for i in range(len(hours))) + latest_start
+        self.assertLessEqual(worst, check_uptime.STALE_HOURS)
 
     def test_a_failure_inside_a_pipe_fails_its_step(self):
         """GitHub's default shell has no pipefail; `shell: bash` adds it."""

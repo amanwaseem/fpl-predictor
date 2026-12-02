@@ -1,4 +1,4 @@
-# Loads the football data into production every day, so nobody has to run
+# Loads the football data into production every six hours, so nobody has to run
 # fpl-load by hand after each gameweek (#93). The deploy copies the committed
 # log; teams, players, fixtures, results and which gameweeks have settled come
 # from snapshots, which are not in git (rule 3), so this is the only way they
@@ -37,12 +37,14 @@ name: Ingest
 
 on:
   schedule:
-    # Early UTC: data_checked usually flips overnight after a gameweek's last
-    # match. Off the top of the hour, when scheduled runs queue longest. Twice
-    # a day, though once would do: GitHub starts this run up to 18 hours late,
-    # and with one run a day, one dropped run broke the uptime check's 30 hours
-    # (#229). A run with nothing new loads nothing.
-    - cron: "41 5,17 * * *"
+    # Every six hours, though once a day would do: GitHub has started this
+    # run up to 18 hours late, and with one run a day a single dropped or late
+    # run broke the uptime check's 30 hours (#229). At six hours a dropped run
+    # plus a start 18 hours late still fits; tests/project/
+    # test_ingest_workflow.py holds it to that. A run with nothing new stops
+    # after the bootstrap compare. Off the top of the hour, when scheduled
+    # runs queue longest.
+    - cron: "41 5,11,17,23 * * *"
   workflow_dispatch:
     inputs:
       force:

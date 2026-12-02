@@ -48,14 +48,14 @@ function PlayerPage({ playerId }: { playerId: number }) {
         <Loading />
       </div>
     );
-  // Team news is FPL's live list, and the database loads once a day: a
+  // Team news is FPL's live list, and the database loads every few hours: a
   // player FPL added since then has no page yet.
   if (player.isError && player.error instanceof ApiError && player.error.status === 404)
     return (
       <div className="wrap page">
         <h1>Player not found</h1>
         <p className="muted">
-          We don&rsquo;t have this player yet. New players arrive with the daily update.
+          We don&rsquo;t have this player yet. New players arrive with the next data update.
         </p>
       </div>
     );
