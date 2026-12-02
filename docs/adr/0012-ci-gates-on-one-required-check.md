@@ -47,6 +47,15 @@ macOS tests are now their own job, `test-macos`, and `ci` forgives it when it
 was cancelled **without running a step** (checked through the jobs API). Any
 other result that isn't success, on any job, still fails `ci`.
 
+## Amended 2026-12-02 (#226)
+
+On 2026-12-01 a macOS job that got no runner reached `ci` as `abandoned`, not
+`cancelled`, and the gate, which only looked up the steps for `cancelled`,
+blocked the merge. The gate now lives in `tools/ci_gate.py`, with tests, and
+goes by what the job did: `test-macos` is forgiven when its result is anything
+but `success` or `failure` and the jobs API shows it ran no step. A macOS job
+that failed, or that ran a step, still fails `ci`.
+
 ## Revisit if
 
 GitHub's rulesets gain a way to require "all checks from this workflow", making
