@@ -76,9 +76,10 @@ jobs:
 
   # The same steps on macOS. Its own job, not a matrix leg, so the ci gate can
   # tell its result apart: GitHub's macOS runners sometimes have no capacity,
-  # and after about 15 minutes in the queue the job is cancelled before any
-  # step runs (#216). ci forgives exactly that, so score and entry PRs still
-  # merge themselves, about 15 minutes late. A macOS job that started and then
+  # and after about 15 minutes in the queue the job ends before any step runs,
+  # reported as cancelled (#216) or abandoned (#226). ci forgives exactly that,
+  # judged by the steps (tools/ci_gate.py), so score and entry PRs still merge
+  # themselves, about 15 minutes late. A macOS job that started and then
   # failed, timed out or was cancelled still fails ci.
   test-macos:
     name: test (macos-latest)
@@ -279,10 +280,11 @@ jobs:
       contents: read
       actions: read     # the macOS job's steps, below
     steps:
-      # Full history: the on-time check below reads the base branch's log.
+      # For the gate's script; on a PR, full history, since the on-time check
+      # below reads the base branch's log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       # Every job must pass; a macOS job no runner took is forgiven, judged by
       # its steps, not by the word GitHub uses for it (#216, #226).

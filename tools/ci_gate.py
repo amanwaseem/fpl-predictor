@@ -66,7 +66,10 @@ def main() -> int:
     steps = None
     if needs.get(MACOS_JOB, {}).get("result", "success") not in DECIDED:
         steps = macos_steps(os.environ["JOBS"])
-        print(f"{MACOS_NAME} ran {steps} step(s)")
+        if steps is None:
+            print(f"{MACOS_NAME} not found in the jobs API, so not forgiven")
+        else:
+            print(f"{MACOS_NAME} ran {steps} step(s)")
         if steps == 0:
             print(f"::warning::{MACOS_NAME} never got a runner, so only Linux ran the suite.")
 
