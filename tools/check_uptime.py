@@ -10,7 +10,7 @@ GitHub's failed-workflow email is the alert, when:
   included: the service is down;
 - `/v1/status` does not answer 200: the API is up but cannot read its
   database;
-- the daily ingest (#93) has not compared FPL with production for
+- the ingest (#93) has not compared FPL with production for
   STALE_HOURS: it has not run, or could not reach the database.
 
 Freshness is the ingest's last check, not the newest snapshot loaded: on a
@@ -37,7 +37,8 @@ from fpl.ingest.fetch import get
 
 URL = "https://fpl-predictor-aman.fly.dev"
 TIMEOUT = 60
-# The ingest runs daily; a day and a quarter allows for a late run.
+# The ingest is scheduled twice a day (#229); a day and a quarter allows for
+# GitHub starting it late, or dropping a run.
 STALE_HOURS = 30
 
 

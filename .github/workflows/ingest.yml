@@ -37,9 +37,12 @@ name: Ingest
 
 on:
   schedule:
-    # Daily, early UTC: data_checked usually flips overnight after a gameweek's
-    # last match. Off the top of the hour, when scheduled runs queue longest.
-    - cron: "41 5 * * *"
+    # Early UTC: data_checked usually flips overnight after a gameweek's last
+    # match. Off the top of the hour, when scheduled runs queue longest. Twice
+    # a day, though once would do: GitHub starts this run up to 18 hours late,
+    # and with one run a day, one dropped run broke the uptime check's 30 hours
+    # (#229). A run with nothing new loads nothing.
+    - cron: "41 5,17 * * *"
   workflow_dispatch:
     inputs:
       force:
