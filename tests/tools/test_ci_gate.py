@@ -109,6 +109,9 @@ class TestWorkflowUsesIt(unittest.TestCase):
         ci = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
         self.assertIn("python3 tools/ci_gate.py", ci)
         self.assertIn(f"needs: [{', '.join(JOBS)}]", ci)
+        # The on-time check reads the base branch's log: it needs history.
+        job = ci.split("\n  ci:\n", 1)[1]
+        self.assertIn("fetch-depth: 0\n", job)
         # The jobs API knows the job by its name, `needs` by its key.
         self.assertIn(f"  {ci_gate.MACOS_JOB}:\n    name: {ci_gate.MACOS_NAME}\n", ci)
 
