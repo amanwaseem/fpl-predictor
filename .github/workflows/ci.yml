@@ -279,39 +279,25 @@ jobs:
       contents: read
       actions: read     # the macOS job's steps, below
     steps:
+      # Full history: the on-time check below reads the base branch's log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Every job must pass; a macOS job no runner took is forgiven, judged by
+      # its steps, not by the word GitHub uses for it (#216, #226).
       - name: Every job passed
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
-        run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          # A cancelled macOS job is forgiven only if it never ran a step: no
-          # runner took it (#216). One that started was a real run.
-          unstarted=false
-          if [ "$(echo "$NEEDS" | jq -r '."test-macos".result')" = "cancelled" ]; then
-            steps=$(gh api --paginate "$JOBS" \
-              -q '.jobs[] | select(.name == "test (macos-latest)") | .steps | length')
-            if [ "$steps" = "0" ]; then
-              unstarted=true
-              echo "::warning::test (macos-latest) never got a runner, so only Linux ran the suite."
-            fi
-          fi
-          failed=$(echo "$NEEDS" | jq -r --argjson unstarted "$unstarted" 'to_entries[]
-            | select(.value.result != "success")
-            | select(.key != "test-macos" or ($unstarted | not))
-            | .key')
-          [ -z "$failed" ] || { echo "did not succeed: $failed"; exit 1; }
+        run: python3 tools/ci_gate.py
 
       # Entry PRs merge themselves the moment this job passes (#119, ADR
       # 0024), so on a PR it refuses a new entry whose deadline has passed or
       # is minutes away. Here, not in log-immutable: this job runs last, and
       # again whenever any job is re-run, so no earlier pass can carry a late
       # entry through.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
-        with:
-          fetch-depth: 0
       - name: New entries are on time
         if: github.event_name == 'pull_request'
         env:
