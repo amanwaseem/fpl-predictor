@@ -34,6 +34,16 @@ class TestIngestWorkflow(unittest.TestCase):
         self.assertRegex(WORKFLOW, r'cron: "[^"]+"')
         self.assertIn("workflow_dispatch:", WORKFLOW)
 
+    def test_one_dropped_run_leaves_the_freshness_check_green(self):
+        """GitHub starts scheduled runs hours late or not at all (#229).
+
+        Once a day, one dropped or late run broke the uptime check's
+        STALE_HOURS (30). Twice a day, that takes two in a row.
+        """
+        hours = re.search(r'cron: "\d+ ([\d,]+) \* \* \*"', WORKFLOW)
+        assert hours is not None, "the ingest's schedule is not 'M H[,H] * * *'"
+        self.assertGreaterEqual(len(hours.group(1).split(",")), 2)
+
     def test_a_failure_inside_a_pipe_fails_its_step(self):
         """GitHub's default shell has no pipefail; `shell: bash` adds it."""
         self.assertRegex(WORKFLOW, r"defaults:\s+run:\s+shell: bash")
