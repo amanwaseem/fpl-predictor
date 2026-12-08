@@ -13,10 +13,7 @@ so the claim is falsifiable and the receipts are in the git history. CI refuses 
 entry already in the log, so the track record (bad weeks and missed ones included) is exactly
 what the history shows.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/home-dark.png">
-  <img src="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/home-light.png" alt="The site's home page: the countdown to the next deadline, and the top predicted players by position">
-</picture>
+<img src="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/home.png" alt="The site's home page: the countdown to the next deadline, and the top predicted players by position">
 
 On top of the log sit a squad optimiser, a public API and a website:
 
@@ -125,10 +122,7 @@ Squad selection is a constrained optimisation over the predictions: an integer p
 maximises expected points under the £100m budget, a valid formation, at most three players per
 club, and the points cost of transfers, over one gameweek or a plan of up to six.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/squad-dark.png">
-  <img src="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/squad-light.png" alt="The best squad from scratch on a pitch: fifteen players with their predicted points, captain and vice-captain marked, and the bench in order">
-</picture>
+<img src="https://github.com/amanwaseem/fpl-predictor/releases/download/site-screenshots/squad.png" alt="The best squad from scratch on a pitch: fifteen players with their predicted points, captain and vice-captain marked, and the bench in order">
 
 ## Architecture
 
