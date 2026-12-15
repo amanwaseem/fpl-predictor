@@ -37,15 +37,15 @@ curl -s https://fpl-predictor-aman.fly.dev/v1/scorecard
 ### The record so far
 
 2026/27, pooled over every player in every scored gameweek, from
-[`scores/cumulative.json`](scores/cumulative.json) (actuals from snapshot `20261208T021812Z`,
+[`scores/cumulative.json`](scores/cumulative.json) (actuals from snapshot `20261215T141035Z`,
 taken once the latest of them settled). Lower MAE is better; `form` is FPL's own form figure,
 the naive prediction a model has to beat.
 
 | Model | Role | Scored | Missed | MAE | `form` MAE | XI points | `form` XI points |
 |---|---|---|---|---|---|---|---|
-| `baseline-v1` | baseline | GW4, GW6, GW8, GW9, GW10, GW11, GW12, GW13, GW14 | GW5, GW7 | 1.056 | 1.214 | 437 | 398 |
+| `baseline-v1` | baseline | GW4, GW6, GW8, GW9, GW10, GW11, GW12, GW13, GW14, GW15 | GW5, GW7 | 1.060 | 1.216 | 470 | 443 |
 | `form-fixture-v1` | retired | GW6, GW8, GW9, GW10, GW11, GW12 | GW7 | 1.042 | 1.207 | 292 | 298 |
-| `gbm-v1` | main | GW9, GW10, GW11, GW12, GW13, GW14 | | 1.033 | 1.174 | 313 | 298 |
+| `gbm-v1` | main | GW9, GW10, GW11, GW12, GW13, GW14, GW15 | | 1.044 | 1.182 | 344 | 343 |
 
 "XI points" is what each model's best predicted starting eleven actually scored, summed over
 its gameweeks. A missed gameweek had no entry before the deadline, and stays missed. Each row is
@@ -81,6 +81,8 @@ points of each one's best predicted XI. From `scores/gw*_*.json`, harness-v1.
 | GW13 | `gbm-v1` | 0.984 | 0.768 | 1.202 | 36 | 40 |
 | GW14 | `baseline-v1` | 1.060 | 0.794 | 1.204 | 41 | 28 |
 | GW14 | `gbm-v1` | 1.094 | 0.753 | 1.204 | 68 | 28 |
+| GW15 | `baseline-v1` | 1.087 | 0.741 | 1.230 | 33 | 45 |
+| GW15 | `gbm-v1` | 1.112 | 0.724 | 1.230 | 31 | 45 |
 
 A handful of gameweeks is too few to tell two models apart by eye; held-out backtests over past
 seasons are what judge that ([`reports/gbm-v1.md`](reports/gbm-v1.md)).
