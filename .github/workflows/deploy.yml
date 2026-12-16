@@ -31,15 +31,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Whether CI passed, by its `ci` job, the one required check (ADR 0012), and
+  # not by the run's conclusion. A run whose macOS job got no runner concludes
+  # `failure` though `ci` forgave it and the PR merged (#216, #226): judged by
+  # the run, that merge never deployed (#242). Only a CI run for a push to
+  # main counts; a PR's CI run on a branch named main does not.
+  gate:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      passed: ${{ steps.ci.outputs.passed }}
+    steps:
+      - name: CI's ci job passed
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/attempts/${{ github.event.workflow_run.run_attempt }}/jobs
+        run: |
+          verdict=$(gh api --paginate "$JOBS" -q '.jobs[] | select(.name == "ci") | .conclusion')
+          echo "ci: ${verdict:-no such job}"
+          if [ "$verdict" = "success" ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; fi
+
   deploy:
-    # Only a CI run for a push to main, and only a green one. A PR's CI run on
-    # a branch named main does not count.
-    # A manual deploy is of main only: from a branch it would put unmerged code
-    # and log entries in production (#165).
+    needs: gate
+    # After a CI run that passed. A manual deploy is of main only: from a
+    # branch it would put unmerged code and log entries in production (#165).
+    # always(), because the gate is skipped on a manual run, which would
+    # otherwise skip this job too.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
+      always() &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       needs.gate.outputs.passed == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 40  # up to 20 waiting on a newer commit's CI, then the deploy
     environment: production
@@ -62,11 +85,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          # Nothing at all for a commit with no run: `.[0]` would print
+          # A commit's CI: "<status>" while it runs, then "completed <result>",
+          # the result being its `ci` job's, as the gate job above judges it
+          # (#242). Nothing at all for a commit with no run: `.[0]` would print
           # "null null", which reads as a run still going.
           ci() {
-            gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$1" \
-              --limit 1 --json status,conclusion -q '.[] | "\(.status) \(.conclusion)"'
+            local run id status verdict
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$1" \
+              --limit 1 --json databaseId,status -q '.[] | "\(.databaseId) \(.status)"') || return 1
+            [ -n "$run" ] || return 0
+            id=${run%% *}
+            status=${run#* }
+            [ "$status" = "completed" ] || { echo "$status"; return 0; }
+            verdict=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
+              -q '.jobs[] | select(.name == "ci") | .conclusion') || return 1
+            echo "completed ${verdict:-none}"
           }
           for i in $(seq 1 40); do
             tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha) || { sleep 30; continue; }
