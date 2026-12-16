@@ -39,7 +39,7 @@ jobs:
   gate:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     outputs:
       passed: ${{ steps.ci.outputs.passed }}
     steps:
@@ -48,19 +48,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/attempts/${{ github.event.workflow_run.run_attempt }}/jobs
+        # Asked again on a failed lookup, as the newest-commit check below
+        # does: a skipped deploy here is not retried by anything else, and a
+        # newer commit's deploy may stand down for this one. Red if every try
+        # fails, so a person re-runs it.
         run: |
-          verdict=$(gh api --paginate "$JOBS" -q '.jobs[] | select(.name == "ci") | .conclusion')
-          echo "ci: ${verdict:-no such job}"
-          if [ "$verdict" = "success" ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; fi
+          for i in 1 2 3 4 5; do
+            if verdict=$(gh api --paginate "$JOBS" -q '.jobs[] | select(.name == "ci") | .conclusion'); then
+              echo "ci: ${verdict:-no such job}"
+              if [ "$verdict" = "success" ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; fi
+              exit 0
+            fi
+            echo "Could not read CI's jobs; trying again ($i/5)."
+            sleep 15
+          done
+          echo "::error::Could not read whether CI's ci job passed. Re-run this deploy."
+          exit 1
 
   deploy:
     needs: gate
     # After a CI run that passed. A manual deploy is of main only: from a
     # branch it would put unmerged code and log entries in production (#165).
-    # always(), because the gate is skipped on a manual run, which would
-    # otherwise skip this job too.
+    # !cancelled(), because the gate is skipped on a manual run, which would
+    # otherwise skip this job too; not always(), which would run it even after
+    # the workflow is cancelled.
     if: >-
-      always() &&
+      !cancelled() &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
        needs.gate.outputs.passed == 'true')
     runs-on: ubuntu-latest

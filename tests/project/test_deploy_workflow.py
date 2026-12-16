@@ -37,7 +37,8 @@ class TestDeployFollowsTheGate(unittest.TestCase):
     def test_the_deploy_needs_the_gate_and_still_runs_by_hand(self):
         deploy = DEPLOY.split("\n  deploy:\n", 1)[1]
         self.assertIn("needs: gate", deploy)
-        self.assertIn("always() &&", deploy)
+        self.assertIn("!cancelled() &&", deploy)
+        self.assertNotIn("always()", deploy)
         self.assertIn("needs.gate.outputs.passed == 'true'", deploy)
         self.assertIn("github.ref == 'refs/heads/main'", deploy)
 
