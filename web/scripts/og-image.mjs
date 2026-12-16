@@ -3,7 +3,8 @@
 // hero at 1200x630, with what changes by the hour (the countdown, the
 // gameweek, the button, the week's picks and news) swapped for words that
 // stay true, since a preview is cached by whoever shows it. After a visible change to the hero, retake it
-// from the repository root and commit the file:
+// from the repository root, commit the file, and bump og:image's ?v= in
+// index.html:
 //
 //   API_TARGET=https://fpl-predictor-aman.fly.dev npm --prefix web run dev   # this checkout, live data
 //   BASE_URL=http://localhost:5173 npm --prefix web run og-image
