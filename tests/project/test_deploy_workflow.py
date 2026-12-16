@@ -37,10 +37,12 @@ class TestDeployFollowsTheGate(unittest.TestCase):
     def test_the_deploy_needs_the_gate_and_still_runs_by_hand(self):
         deploy = DEPLOY.split("\n  deploy:\n", 1)[1]
         self.assertIn("needs: gate", deploy)
-        self.assertIn("!cancelled() &&", deploy)
-        self.assertNotIn("always()", deploy)
-        self.assertIn("needs.gate.outputs.passed == 'true'", deploy)
-        self.assertIn("github.ref == 'refs/heads/main'", deploy)
+        condition = deploy.split("if: >-\n", 1)[1].split("    runs-on:", 1)[0]
+        # !cancelled(), not always(): past the skipped gate, but never after a cancel.
+        self.assertTrue(condition.strip().startswith("!cancelled() &&"))
+        self.assertNotIn("always()", condition)
+        self.assertIn("needs.gate.outputs.passed == 'true'", condition)
+        self.assertIn("github.ref == 'refs/heads/main'", condition)
 
 
 if __name__ == "__main__":
