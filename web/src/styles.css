@@ -211,7 +211,8 @@ main {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--good));
+  /* The same mark as the tab icon, web/public/favicon.svg: blue, the site's colour. */
+  background: var(--accent);
   box-shadow: 0 0 0 4px rgba(91, 140, 255, 0.18);
 }
 /* One row of links: on the narrowest phones it scrolls sideways rather than
