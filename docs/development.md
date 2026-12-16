@@ -196,6 +196,7 @@ cd web && npm run lint          # ESLint: TypeScript, the rules of hooks, fast r
 cd web && npm run format        # Prettier; CI runs `npm run format:check`
 cd web && npm run e2e            # Playwright against BASE_URL (default 127.0.0.1:8000)
 cd web && npm run screenshots    # retake the README's screenshots into scratch/screenshots/
+cd web && npm run og-image       # retake the link preview, public/og-image.png (see the script)
 ```
 
 The README's screenshots are not committed: they are assets of the
@@ -207,6 +208,11 @@ top of `web/scripts/screenshots.mjs`):
 npm --prefix web run screenshots
 gh release upload site-screenshots scratch/screenshots/*.png --clobber
 ```
+
+The link preview, `web/public/og-image.png`, is committed: it is what a shared
+link to the site shows in a chat or a post. `web/scripts/og-image.mjs` says how
+to retake it from a checkout. `index.html` names it, and the favicon, with a
+`?v=`: bump it when the file changes, or chat apps and browsers keep the old one.
 
 The pages: Home (`/`: the next deadline and this gameweek's top picks),
 Predictions (`/gameweeks/N`), player pages (`/players/ID`), My team
