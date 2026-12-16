@@ -1,8 +1,8 @@
 # Deploying the API
 
 The API runs on [Fly.io](https://fly.io) over Postgres on [Neon](https://neon.tech).
-After the one-time setup below, every merge to `main` whose `ci` check passes deploys
-itself (`.github/workflows/deploy.yml`). Why it is built this way is in
+After the one-time setup below, merges to `main` whose `ci` check passes deploy
+themselves (`.github/workflows/deploy.yml`). Why it is built this way is in
 [ADR 0015](adr/0015-a-hosted-service-over-a-rebuildable-projection.md).
 
 **Cost.** Neon's free plan covers this project. Fly needs a card on file and bills
@@ -72,9 +72,11 @@ Run **Actions → Deploy → Run workflow** on `main`. It deploys the image (run
 `/readyz` and `/v1/scorecard`. The run's summary links the live docs:
 `https://<your-app-name>.fly.dev/docs`.
 
-From then on, every CI run on `main` whose `ci` check passes deploys. That is the
-check, not the run as a whole: a run whose macOS job got no runner is red, though
-`ci` forgave it (ADR 0012), and it deploys too (#242).
+From then on, the newest commit on `main` whose `ci` check passed deploys. An
+older one whose deploy starts after a newer commit passed stands down, and one
+still waiting on a newer commit's CI after 20 minutes fails, to be re-run. The
+`ci` check is what counts, not the run as a whole: a run whose macOS job got no
+runner is red though `ci` forgave it (ADR 0012), and it deploys too (#242).
 
 ### 5. The football data
 
