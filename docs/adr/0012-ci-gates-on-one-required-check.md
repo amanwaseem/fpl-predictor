@@ -56,6 +56,14 @@ goes by what the job did: `test-macos` is forgiven when its result is anything
 but `success` or `failure` and the jobs API shows it ran no step. A macOS job
 that failed, or that ran a step, still fails `ci`.
 
+## Amended 2026-12-16 (#242)
+
+Forgiving the macOS job let PRs merge, but the CI run still concluded
+`failure`, and the deploy went by the run: on 2026-12-16 three merges in a row
+passed `ci` and none deployed. The deploy now goes by the `ci` job too, both
+for the run that triggered it and for newer commits it checks before
+deploying. `ci` is the one verdict on a commit: for merging, and for deploying.
+
 ## Revisit if
 
 GitHub's rulesets gain a way to require "all checks from this workflow", making
