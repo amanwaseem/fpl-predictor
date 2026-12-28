@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import ci_gate  # noqa: E402
 
-JOBS = ("lint", "test", "test-macos", "log-immutable", "db", "image", "web")
+JOBS = ("changes", "lint", "test", "test-macos", "log-immutable", "db", "image", "web")
 
 
 def needs(**results: str) -> dict[str, dict]:
@@ -32,7 +32,7 @@ class TestFailedJobs(unittest.TestCase):
 
     def test_unstarted_macos_is_forgiven_whatever_github_calls_it(self):
         # #216 saw `cancelled`, #226 `abandoned`; the steps decide, not the word.
-        for word in ("cancelled", "abandoned", "skipped", "something-new"):
+        for word in ("cancelled", "abandoned", "something-new"):
             with self.subTest(word=word):
                 self.assertEqual(ci_gate.failed_jobs(needs(test_macos=word), 0), [])
 
@@ -44,6 +44,18 @@ class TestFailedJobs(unittest.TestCase):
 
     def test_failed_macos_is_never_forgiven(self):
         self.assertEqual(ci_gate.failed_jobs(needs(test_macos="failure"), 0), ["test-macos"])
+
+    def test_macos_skipped_for_a_data_only_change_passes(self):
+        skipped = needs(test_macos="skipped")
+        skipped["changes"]["outputs"] = {"macos": "false"}
+        self.assertEqual(ci_gate.failed_jobs(skipped, None), [])
+
+    def test_macos_skipped_for_any_other_reason_blocks(self):
+        for outputs in ({}, {"macos": "true"}, {"macos": ""}):
+            with self.subTest(outputs=outputs):
+                skipped = needs(test_macos="skipped")
+                skipped["changes"]["outputs"] = outputs
+                self.assertEqual(ci_gate.failed_jobs(skipped, 0), ["test-macos"])
 
     def test_only_macos_is_forgiven(self):
         self.assertEqual(ci_gate.failed_jobs(needs(test="cancelled"), 0), ["test"])

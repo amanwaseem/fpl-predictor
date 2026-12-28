@@ -1,11 +1,12 @@
-"""The `ci` job's verdict: did every job it needs pass? (ADR 0012, #216, #226)
+"""The `ci` job's verdict: did every job it needs pass? (ADR 0012, #216, #226, #248)
 
     NEEDS='<toJSON(needs)>' JOBS=repos/<owner>/<repo>/actions/runs/<id>/attempts/<n>/jobs \
         python3 tools/ci_gate.py
 
 `ci` is the one required check, and entry and score PRs merge themselves the
-moment it passes (ADR 0024, 0027). Every job must succeed, with one exception:
-`test (macos-latest)` is forgiven when no runner ever took it. GitHub's macOS
+moment it passes (ADR 0024, 0027). Every job must succeed, except that
+`test (macos-latest)` may be skipped when the `changes` job said only the log's
+data changed (tools/ci_changes.py), and is forgiven when no runner ever took it. GitHub's macOS
 capacity runs out at times; macOS is where people run the commands, not where
 entries and scores are made, so Linux having run the suite is enough to merge.
 
@@ -26,7 +27,13 @@ MACOS_JOB = "test-macos"  # its key in `needs`
 MACOS_NAME = "test (macos-latest)"  # its name in the jobs API
 
 # Results that may mean "never started"; for these the steps decide.
-DECIDED = ("success", "failure")
+DECIDED = ("success", "failure", "skipped")
+
+
+def macos_skipped_on_purpose(needs: dict[str, dict]) -> bool:
+    """The macOS job was skipped, and the `changes` job said it could be."""
+    outputs = needs.get("changes", {}).get("outputs") or {}
+    return needs.get(MACOS_JOB, {}).get("result") == "skipped" and outputs.get("macos") == "false"
 
 
 def failed_jobs(needs: dict[str, dict], macos_steps: int | None) -> list[str]:
@@ -39,6 +46,8 @@ def failed_jobs(needs: dict[str, dict], macos_steps: int | None) -> list[str]:
     for key, job in needs.items():
         result = job.get("result")
         if result == "success":
+            continue
+        if key == MACOS_JOB and macos_skipped_on_purpose(needs):
             continue
         if key == MACOS_JOB and result not in DECIDED and macos_steps == 0:
             continue
@@ -62,6 +71,9 @@ def main() -> int:
     needs = json.loads(os.environ["NEEDS"])
     for key, job in needs.items():
         print(f"{key}: {job.get('result')}")
+
+    if macos_skipped_on_purpose(needs):
+        print(f"{MACOS_NAME} not needed: only the log's data changed")
 
     steps = None
     if needs.get(MACOS_JOB, {}).get("result", "success") not in DECIDED:
