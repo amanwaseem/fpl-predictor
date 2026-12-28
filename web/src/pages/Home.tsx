@@ -284,7 +284,7 @@ function DeadlineCard({
         )}
         <dt>Season</dt>
         <dd>{status.season}</dd>
-        <dt>Last scored</dt>
+        <dt>Last completed</dt>
         <dd>
           {status.latest_settled_gameweek
             ? `Gameweek ${status.latest_settled_gameweek}`
