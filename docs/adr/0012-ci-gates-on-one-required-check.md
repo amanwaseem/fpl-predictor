@@ -64,6 +64,16 @@ passed `ci` and none deployed. The deploy now goes by the `ci` job too, both
 for the run that triggered it and for newer commits it checks before
 deploying. `ci` is the one verdict on a commit: for merging, and for deploying.
 
+## Amended 2026-12-28 (#248)
+
+A forgiven macOS job still leaves the run red, and GitHub emails about it: three
+times from 2026-12-22 to 12-28, all for the bots' entries and scores. A change
+to only the log's data (`predictions/`, `reports/`, `scores/`, the README) now
+skips `test-macos`; Linux still runs the whole suite. The `changes` job decides
+by the files changed (`tools/ci_changes.py`), not the branch, so code on a bot's
+branch still gets macOS, and `ci` accepts the skip only on that job's word.
+Changes to code can still meet a macOS shortage, and are forgiven as before.
+
 ## Revisit if
 
 GitHub's rulesets gain a way to require "all checks from this workflow", making
