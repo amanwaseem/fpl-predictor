@@ -24,6 +24,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether the macOS job is needed: not when only the log's data changed, as
+  # in every entry and score PR (#248). On a PR, HEAD is the merge commit and
+  # its first parent is main; on a push, the base is where main was before.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.files.outputs.macos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          python3 tools/ci_changes.py >> "$GITHUB_OUTPUT"
+          tail -1 "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -78,11 +97,15 @@ jobs:
   # tell its result apart: GitHub's macOS runners sometimes have no capacity,
   # and after about 15 minutes in the queue the job ends before any step runs,
   # reported as cancelled (#216) or abandoned (#226). ci forgives exactly that,
-  # judged by the steps (tools/ci_gate.py), so score and entry PRs still merge
-  # themselves, about 15 minutes late. A macOS job that started and then
-  # failed, timed out or was cancelled still fails ci.
+  # judged by the steps (tools/ci_gate.py), so a PR can
+  # still merge. The run is red all the same, and GitHub emails about it, so
+  # the job is skipped where it adds nothing: a change to the log's data only
+  # (#248). A macOS job that started and then failed, timed out or was
+  # cancelled still fails ci.
   test-macos:
     name: test (macos-latest)
+    needs: changes
+    if: needs.changes.outputs.macos != 'false'
     runs-on: macos-latest
     timeout-minutes: 10
     steps: *test-steps
@@ -273,7 +296,7 @@ jobs:
   # this job, and a skipped required check counts as passing.
   ci:
     if: always()
-    needs: [lint, test, test-macos, log-immutable, db, image, web]
+    needs: [changes, lint, test, test-macos, log-immutable, db, image, web]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -288,7 +311,8 @@ jobs:
           fetch-depth: 0
 
       # Every job must pass; a macOS job no runner took is forgiven, judged by
-      # its steps, not by the word GitHub uses for it (#216, #226).
+      # its steps, not by the word GitHub uses for it (#216, #226), and so is
+      # one the changes job said to skip (#248).
       - name: Every job passed
         env:
           NEEDS: ${{ toJSON(needs) }}
