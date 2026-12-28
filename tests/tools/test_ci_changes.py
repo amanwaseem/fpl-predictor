@@ -69,6 +69,14 @@ class TestWorkflowUsesIt(unittest.TestCase):
         self.assertIn("needs: changes\n", job)
         self.assertIn("if: needs.changes.outputs.macos != 'false'\n", job)
 
+    def test_a_push_skips_only_on_top_of_a_commit_that_passed(self):
+        # Else an entry would turn main green over code that failed on macOS.
+        ci = (REPO_ROOT / ".github/workflows/ci.yml").read_text()
+        job = ci.split("\n  changes:\n", 1)[1].split("\n  lint:\n", 1)[0]
+        guard, _, after = job.partition('if [ "$verdict" != "success" ]; then')
+        self.assertIn('commits/$BASE/check-runs?check_name=ci"', guard)
+        self.assertLess(after.index("macos=true"), after.index("tools/ci_changes.py"))
+
 
 if __name__ == "__main__":
     unittest.main()

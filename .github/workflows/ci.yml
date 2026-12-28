@@ -27,9 +27,15 @@ jobs:
   # Whether the macOS job is needed: not when only the log's data changed, as
   # in every entry and score PR (#248). On a PR, HEAD is the merge commit and
   # its first parent is main; on a push, the base is where main was before.
+  # A push skips macOS only on top of a commit whose own `ci` passed: otherwise
+  # an entry landing on code that failed there would turn main green, and
+  # deploy that code.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      checks: read      # the commit before's `ci`
+      contents: read
     outputs:
       macos: ${{ steps.files.outputs.macos }}
     steps:
@@ -39,7 +45,18 @@ jobs:
       - id: files
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$EVENT" = "push" ]; then
+            verdict=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BASE/check-runs?check_name=ci" \
+              -q '.check_runs[0].conclusion') || verdict=unknown
+            echo "ci on $BASE: ${verdict:-none}"
+            if [ "$verdict" != "success" ]; then
+              echo "macos=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           python3 tools/ci_changes.py >> "$GITHUB_OUTPUT"
           tail -1 "$GITHUB_OUTPUT"
 

@@ -72,6 +72,8 @@ to only the log's data (`predictions/`, `reports/`, `scores/`, the README) now
 skips `test-macos`; Linux still runs the whole suite. The `changes` job decides
 by the files changed (`tools/ci_changes.py`), not the branch, so code on a bot's
 branch still gets macOS, and `ci` accepts the skip only on that job's word.
+A push to main skips it only when the commit before passed `ci`, so an entry
+cannot turn main green, and deploy, over code that failed on macOS.
 Changes to code can still meet a macOS shortage, and are forgiven as before.
 
 ## Revisit if
