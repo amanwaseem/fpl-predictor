@@ -9,7 +9,7 @@
 
 # The site, from package-lock.json exactly. Dependencies first, in a layer of
 # their own, so a change to the site's source reinstalls nothing.
-FROM node:24.22.3-slim AS web
+FROM node:24.24.0-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
